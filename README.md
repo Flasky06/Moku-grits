@@ -1,45 +1,139 @@
 # Moku Grits
 
-Retail storefront and admin dashboard. React + Vite (JavaScript), Tailwind CSS v4, React Router, Lucide icons, Supabase (Postgres, Auth, Storage), hosted on Cloudflare Pages.
+Online shop and admin dashboard for **Moku Grits — Phones • Gadgets • Accessories**, Luthuli Street, Nairobi. Customers browse the catalogue and order on WhatsApp; the team manages products from the admin.
+
+**Stack:** React + Vite (JavaScript), Tailwind CSS v4, React Router, Lucide icons, Supabase (Postgres, Auth, Storage). Hosted on Vercel (Cloudflare Pages also supported).
+
+## Store details
+
+| | |
+| --- | --- |
+| WhatsApp (orders & enquiries) | 0746 158 694 |
+| Calls | 0790 050 810 |
+| Email | mokugrits@gmail.com |
+| Address | Luthuli Street, Nairobi |
+
+These, the opening hours and the selling points above the footer are set in [`src/config/store.js`](src/config/store.js). The WhatsApp number that orders go to can also be overridden with `VITE_WHATSAPP_NUMBER` (digits only, e.g. `254746158694`).
+
+> Opening hours are still placeholders (Mon–Fri 8:00–18:00, Sat 9:00–16:00, Sun closed). Update them in `store.js`.
 
 ## Getting started
 
 ```bash
 npm install
-cp .env.example .env.local   # optional — without Supabase keys the app uses mock data
+cp .env.example .env.local   # then fill in your Supabase URL and publishable key
 npm run dev
 ```
 
 ## Scripts
 
-| Command           | Description                    |
-| ----------------- | ------------------------------ |
-| `npm run dev`     | Start the dev server           |
-| `npm run build`   | Production build into `dist/`  |
-| `npm run preview` | Serve the production build     |
-| `npm run lint`    | Lint with oxlint               |
+| Command            | Description |
+| ------------------ | ----------- |
+| `npm run dev`      | Dev server using the Supabase project in `.env.local` |
+| `npm run dev:demo` | Dev server with demo data and demo accounts (ignores Supabase keys) |
+| `npm run build`    | Production build into `dist/` |
+| `npm run preview`  | Serve the production build |
+| `npm run lint`     | Lint with oxlint |
+
+### Demo mode
+
+`npm run dev:demo` (or `npm run dev` with no Supabase keys) runs the whole site on a sample catalogue saved in your browser — handy for trying changes without touching real data. Demo accounts: `admin` / `admin1234` and `staff` / `staff1234`. The admin dashboard has a **Reset demo data** button.
+
+## Admin
+
+**Sign in:** `/admin/login` (e.g. `https://<your-site>/admin/login`) with a username and password.
+
+| Account | Role |
+| ------- | ---- |
+| `mokuna` | Admin (owner) |
+
+Passwords are **not** stored in this repository. The admin sets and resets passwords from the admin dashboard.
+
+| Role  | Can do |
+| ----- | ------ |
+| Admin | Everything: products (including delete), categories and team accounts |
+| Staff | Add and edit products |
+
+**Team accounts:** Admin → **Team** → *Create an account* (name, username, password, role). The login details are shown once so you can pass them on. From the same page the admin can change a role, reset a password (**Password** button — also for your own account), switch an account off, or delete it. There is no self sign-up.
+
+**Locked out of the admin account?** In Supabase → SQL Editor, run (with a new password):
+
+```sql
+update auth.users
+set encrypted_password = extensions.crypt('your-new-password', extensions.gen_salt('bf'))
+where email = 'mokuna@users.mokugrits.local';
+```
+
+### Managing the shop
+
+- **Products** — name, brand, category, description, price, optional *was price* for discounts, in stock / out of stock, Active or Draft, Featured, a main photo, up to 7 extra photos and an optional TikTok / YouTube / Instagram / Facebook video link.
+- **Product details** (all optional):
+  - **Description** with light formatting: `## Heading`, `- bullet point`, `**bold**`. Put key features as bullets. Use *Preview* to check it.
+  - **Specifications** — name / value rows (e.g. *Battery* / *Up to 18 hours*), shown as a table.
+  - **Colours** — customers pick one and it's added to their WhatsApp order message.
+- **Categories** — two levels: groups (e.g. *Mobile Accessories*) and subcategories (e.g. *Power Banks*). Subcategories with no products are hidden from the shop menu.
+- **Stock** is a simple in stock / out of stock switch; most stock is sourced on demand, so there are no quantities.
+
+> The client's category list was cut off after *Smart Devices & Wearables → Smartwatches*. Add the remaining categories in Admin → Categories.
+
+## Supabase setup
+
+1. Create a Supabase project. Copy the **Project URL** and the **publishable key** (Project Settings → API Keys) into `.env.local`.
+2. In the **SQL Editor**, paste and run [`supabase/schema.sql`](supabase/schema.sql) once, on the empty project. It creates the tables, table permissions, Row Level Security, the `product-images` storage bucket and the client's categories.
+3. Create the first admin: copy the `create_first_admin(...)` line from the bottom of `schema.sql`, put in the username and password, and run just that line.
+4. In **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**.
+5. Restart `npm run dev` and sign in at `/admin/login`.
+
+**Already set up before extra photos, specifications and colours were added?** Run [`supabase/add-product-details.sql`](supabase/add-product-details.sql) once (safe to repeat).
+
+If the shop shows no categories and the browser reports *permission denied*, the table permissions are missing — run [`supabase/fix-table-access.sql`](supabase/fix-table-access.sql) (safe to repeat).
+
+Usernames are stored in Supabase as internal addresses like `mokuna@users.mokugrits.local` (never emailed). The domain must match in `schema.sql` and `src/services/authService.js`.
+
+**Security:** customers can only read categories and **active** products. Drafts, all changes and image uploads require a team account, and this is enforced in the database (RLS), not just the UI. Only the publishable key belongs in the website — never the secret / service-role key.
+
+## Deployment
+
+### Vercel
+
+1. Push the project to GitHub (or GitLab/Bitbucket). `.env.local` is git-ignored, so your keys stay out of the repository.
+2. In Vercel: **Add New → Project → Import** the repository. [`vercel.json`](vercel.json) already sets the build command (`npm run build`), output folder (`dist`), page routing (so links like `/products/…` and `/admin` work on refresh) and long-term caching for built assets.
+3. Under **Environment Variables**, add:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY` — the publishable key
+   - optionally `VITE_WHATSAPP_NUMBER`, `VITE_STORE_NAME`, `VITE_CURRENCY`, `VITE_SUPABASE_STORAGE_BUCKET`
+4. **Deploy.** Every push to the main branch redeploys automatically.
+
+`VITE_*` values are built into the site, so after changing one in Vercel, redeploy for it to take effect.
+
+### Cloudflare Pages
+
+Build command `npm run build`, output directory `dist`, the same `VITE_*` environment variables. [`public/_redirects`](public/_redirects) handles page routing.
 
 ## Project structure
 
 ```
 src/
-  components/   Reusable UI components (components/ui for primitives)
-  config/       Environment config (env.js)
-  context/      React Context providers (only for truly shared state)
-  data/         Mock data used until Supabase is configured
-  hooks/        Custom hooks
+  components/   UI components (admin/, layout/, product/, ui/)
+  config/       env.js (environment) and store.js (store details)
+  context/      Auth context (signed-in user and role)
+  data/         Demo catalogue and demo accounts
+  hooks/        Data hooks (useCatalogue, useAsync, …)
   layouts/      Store and admin layouts
-  lib/          Third-party clients (Supabase)
+  lib/          Supabase client
   pages/        Route pages (store/, admin/)
-  services/     Data access layer — all database calls live here
-  utils/        Pure helpers (formatting, etc.)
+  services/     Data access — every database call lives here
+  utils/        Pure helpers (prices, categories, WhatsApp links, video links, …)
+supabase/       schema.sql and fix-table-access.sql
+brand-source/   Original logo files (not published)
+public/brand/   Logo files used by the site
 ```
 
-Components never call Supabase directly; they go through `src/services`. When `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are not set, services use an editable demo catalogue (`src/data/mockStore.js`, seeded from `mockData.js`) saved in the browser, and the admin runs in demo mode.
+Components never call Supabase directly; they go through `src/services`, which fall back to the demo catalogue when Supabase isn't configured.
 
-## Logo
+## Logo and colours
 
-The original logo files are in `brand-source/` (not published). The website uses the processed versions in `public/brand/`: trimmed, transparent background, and compressed:
+The website uses the processed logo files in `public/brand/` (trimmed, transparent, compressed), made from the originals in `brand-source/`:
 
 | File | Used for |
 | ---- | -------- |
@@ -48,36 +142,4 @@ The original logo files are in `brand-source/` (not published). The website uses
 | `logo-stacked.png` | Admin sign-in page |
 | `logo-mark.png` | Browser tab and phone home-screen icon |
 
-To swap the logo, replace these files with the same names. Brand colours (deep teal `#0e4b5c`, orange `#f28322`) come from the logo and live in `src/index.css`.
-
-## Admin dashboard
-
-Open `/admin` and sign in with a **username and password**. Two roles:
-
-| Role  | Can do |
-| ----- | ------ |
-| Admin | Everything: products (incl. delete), categories, and team accounts |
-| Staff | Add and edit products |
-
-The admin creates every account on the **Team** page (name, username, password, role), can reset anyone's password, switch accounts off, or delete them. There is no self sign-up. Without Supabase, the demo accounts are `admin` / `admin1234` and `staff` / `staff1234`.
-
-## Supabase setup
-
-1. Create a Supabase project and copy the **Project URL** and **anon public key** into `.env.local`.
-2. In the SQL Editor, paste and run [`supabase/schema.sql`](supabase/schema.sql) once, on the empty project. It creates the tables, Row Level Security, the `product-images` bucket and the client's categories.
-3. Create the first admin: at the bottom of `schema.sql` (step 6), put your username and password into the `create_first_admin(...)` line and run just that line.
-4. In **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**. Accounts are only created from Admin → Team.
-5. Restart `npm run dev` and sign in at `/admin/login`.
-
-Usernames are stored in Supabase as internal addresses like `jane@users.mokugrits.local` (never emailed). The domain must match in `schema.sql` and `src/services/authService.js`.
-
-Customers can read categories and **active** products only. Everything else is enforced in the database by RLS, not just in the UI.
-
-## Deployment (Cloudflare Pages)
-
-- Build command: `npm run build`
-- Output directory: `dist`
-- Environment variables: the `VITE_*` values from `.env.example`
-- `public/_redirects` routes all paths to `index.html` for client-side routing.
-
-The Supabase **service-role key must never** be added to the frontend. Protected writes rely on Row Level Security policies.
+To swap the logo, replace these files using the same names. The colours come from the logo — teal `#0d6b7d` (main; a brighter version of the lettering colour `#0e4b5c`), orange `#f28322` (accent) and the mark's teal, blue and magenta — and headings use *Chakra Petch* to echo the lettering. They're defined in [`src/index.css`](src/index.css).

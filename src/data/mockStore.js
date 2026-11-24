@@ -3,7 +3,7 @@ import { mockCategories, mockProducts, mockTeam } from '@/data/mockData'
 // Editable in-browser catalogue for demo mode (no Supabase).
 // Admin changes are saved to localStorage so the storefront in the same
 // browser reflects them. Real deployments use Supabase instead.
-const STORAGE_KEY = 'demo-catalogue-v10'
+const STORAGE_KEY = 'demo-catalogue-v11'
 
 function seed() {
   return { categories: structuredClone(mockCategories), products: structuredClone(mockProducts), team: structuredClone(mockTeam) }

@@ -222,6 +222,58 @@ const wasPrice = {
   'Logitech G305 Wireless Gaming Mouse': 5900,
 }
 
+// Sample extra details for a few products, to show the gallery, colours, specs and
+// formatted description. Everything else uses the short description above.
+const details = {
+  'Apple MacBook Air M2 13" 256GB': {
+    gallery: [photo.macbookDark, photo.keyboard],
+    colors: ['Midnight', 'Starlight', 'Space Grey', 'Silver'],
+    description:
+      'Strikingly thin and fast, so you can work, play or create anywhere.\n\n' +
+      '## Key features\n' +
+      '- **Apple M2 chip** for smooth everyday work and light editing\n' +
+      '- 13.6" Liquid Retina display with 500 nits brightness\n' +
+      '- Up to **18 hours** of battery life\n' +
+      '- Silent, fan-less design and a 1080p FaceTime HD camera',
+    specs: [
+      ['Chip', 'Apple M2, 8-core CPU, 8-core GPU'],
+      ['Memory', '8GB unified memory'],
+      ['Storage', '256GB SSD'],
+      ['Display', '13.6" Liquid Retina, 2560 × 1664'],
+      ['Battery', 'Up to 18 hours'],
+      ['Ports', '2 × Thunderbolt / USB 4, MagSafe 3, headphone jack'],
+      ['Weight', '1.24 kg'],
+    ],
+  },
+  'Apple iPhone 15 Pro Max 256GB': {
+    colors: ['Natural Titanium', 'Blue Titanium', 'White Titanium', 'Black Titanium'],
+    specs: [
+      ['Display', '6.7" Super Retina XDR, 120Hz'],
+      ['Chip', 'A17 Pro'],
+      ['Storage', '256GB'],
+      ['Camera', '48MP main, 12MP ultra wide, 12MP 5× telephoto'],
+      ['Connector', 'USB-C (USB 3)'],
+    ],
+  },
+  'JBL Flip 6 Portable Speaker': {
+    colors: ['Black', 'Blue', 'Red', 'Teal'],
+    specs: [
+      ['Battery', 'Up to 12 hours'],
+      ['Water resistance', 'IP67 (waterproof and dustproof)'],
+      ['Connectivity', 'Bluetooth 5.1'],
+      ['Charging', 'USB-C'],
+    ],
+  },
+  'Apple AirPods Pro (2nd Gen)': {
+    specs: [
+      ['Noise control', 'Active Noise Cancellation, Transparency mode'],
+      ['Battery', 'Up to 6 hours (30 hours with case)'],
+      ['Case', 'MagSafe, USB-C'],
+      ['Water resistance', 'IP54'],
+    ],
+  },
+}
+
 // Stagger created_at one day apart (later entries are newer) so "Newest" sorting has data.
 const DAY = 24 * 60 * 60 * 1000
 
@@ -230,13 +282,16 @@ export const mockProducts = rows.map(([brand, name, subcategory, price, inStock,
   brand,
   name,
   slug: slugify(name),
-  description,
+  description: details[name]?.description ?? description,
   price,
   compare_at_price: wasPrice[name] ?? null,
   category_id: cat(subcategory),
   image_url: img(imageId),
   image_path: null,
   video_url: null,
+  gallery: (details[name]?.gallery ?? []).map((id) => ({ url: img(id), path: null })),
+  specs: (details[name]?.specs ?? []).map(([label, value]) => ({ label, value })),
+  colors: details[name]?.colors ?? [],
   is_available: inStock,
   is_featured,
   status: 'active',

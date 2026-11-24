@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import { MessageCircle } from 'lucide-react'
 import Container from '@/components/ui/Container'
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
 import Logo from '@/components/ui/Logo'
 import { storeInfo } from '@/config/store'
 import { useCategories } from '@/hooks/useCatalogue'
@@ -12,8 +12,8 @@ const YEAR = new Date().getFullYear()
 function Column({ title, children, className = '' }) {
   return (
     <div className={className}>
-      <h2 className="mb-3 text-xs font-semibold tracking-wider text-highlight uppercase">{title}</h2>
-      <ul className="space-y-2.5 text-sm text-white/75">{children}</ul>
+      <h2 className="mb-3 border-l-2 border-highlight pl-2 font-sans text-xs font-semibold tracking-wider text-white uppercase">{title}</h2>
+      <ul className="space-y-2.5 text-sm text-white/90">{children}</ul>
     </div>
   )
 }
@@ -33,7 +33,7 @@ export default function SiteFooter() {
             rel="noreferrer"
             className="mt-5 inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-brand hover:bg-brand-soft"
           >
-            <MessageCircle className="size-4" /> Chat on WhatsApp
+            <WhatsAppIcon className="size-5" /> Chat on WhatsApp
           </a>
         </div>
 
@@ -81,7 +81,7 @@ export default function SiteFooter() {
         </Column>
       </Container>
       <div className="border-t border-white/10">
-        <Container className="py-5 text-xs text-white/60">
+        <Container className="py-5 text-xs text-white/85">
           © {YEAR} {storeInfo.name}. All rights reserved.
         </Container>
       </div>

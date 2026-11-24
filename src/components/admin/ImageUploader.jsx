@@ -1,8 +1,92 @@
 import { useRef, useState } from 'react'
-import { ImagePlus, LoaderCircle, Trash2, Upload } from 'lucide-react'
+import { ImagePlus, LoaderCircle, Plus, Trash2, Upload, X } from 'lucide-react'
 import ProductImage from '@/components/product/ProductImage'
 import { uploadProductImage } from '@/services/storageService'
 import { ACCEPTED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from '@/utils/image'
+
+// Returns an error message for files we can't accept, or null.
+function fileProblem(file) {
+  if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) return 'Use JPG, PNG or WebP images.'
+  if (file.size > MAX_UPLOAD_BYTES) return 'Each image must be smaller than 10 MB.'
+  return null
+}
+
+// Extra photos shown after the main one. Uploads on selection (several at once) and
+// reports the new list of `{ url, path }`. `onUploaded(path)` lets the form clean up
+// files that end up unused.
+export function GalleryUploader({ photos, onChange, onUploaded, max }) {
+  const inputRef = useRef(null)
+  const [uploading, setUploading] = useState(0)
+  const [error, setError] = useState('')
+  const room = max - photos.length
+
+  async function handleFiles(fileList) {
+    const files = [...(fileList ?? [])].slice(0, room)
+    if (!files.length) return
+    const problem = files.map(fileProblem).find(Boolean)
+    if (problem) return setError(problem)
+
+    setError('')
+    setUploading(files.length)
+    try {
+      const uploaded = await Promise.all(files.map(uploadProductImage))
+      uploaded.forEach((u) => u.path && onUploaded?.(u.path))
+      onChange([...photos, ...uploaded])
+    } catch (err) {
+      setError(err.message || 'Upload failed. Please try again.')
+    } finally {
+      setUploading(0)
+      if (inputRef.current) inputRef.current.value = ''
+    }
+  }
+
+  return (
+    <div>
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        accept={ACCEPTED_IMAGE_TYPES.join(',')}
+        className="sr-only"
+        id="product-gallery"
+        onChange={(e) => handleFiles(e.target.files)}
+      />
+      <ul className="grid grid-cols-4 gap-2">
+        {photos.map((photo, i) => (
+          <li key={photo.url} className="relative">
+            <ProductImage src={photo.url} alt={`Extra photo ${i + 1}`} className="aspect-square rounded-lg border border-border" />
+            <button
+              type="button"
+              onClick={() => onChange(photos.filter((_, j) => j !== i))}
+              aria-label={`Remove extra photo ${i + 1}`}
+              className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-ink text-white shadow"
+            >
+              <X className="size-3" />
+            </button>
+          </li>
+        ))}
+        {Array.from({ length: uploading }, (_, i) => (
+          <li key={`uploading-${i}`} className="flex aspect-square items-center justify-center rounded-lg border border-border bg-surface-muted">
+            <LoaderCircle className="size-4 animate-spin text-brand" />
+          </li>
+        ))}
+        {room > 0 && !uploading && (
+          <li>
+            <label
+              htmlFor="product-gallery"
+              className="flex aspect-square cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-border-strong text-ink-subtle hover:border-brand hover:text-brand"
+              title="Add photos"
+            >
+              <Plus className="size-5" />
+              <span className="sr-only">Add more photos</span>
+            </label>
+          </li>
+        )}
+      </ul>
+      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+    </div>
+  )
+}
 
 // Uploads immediately on selection and reports `{ url, path }` (or nulls on remove).
 export default function ImageUploader({ url, onChange }) {
@@ -14,8 +98,8 @@ export default function ImageUploader({ url, onChange }) {
   async function handleFile(file) {
     if (!file) return
     setError('')
-    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) return setError('Use a JPG, PNG or WebP image.')
-    if (file.size > MAX_UPLOAD_BYTES) return setError('Image must be smaller than 10 MB.')
+    const problem = fileProblem(file)
+    if (problem) return setError(problem)
 
     setUploading(true)
     try {
@@ -47,7 +131,7 @@ export default function ImageUploader({ url, onChange }) {
 
       {url ? (
         <div className="relative">
-          <ProductImage src={url} alt="Product" className="aspect-square rounded-2xl border border-border" />
+          <ProductImage src={url} alt="Product" className="aspect-square rounded-xl border border-border" />
           {uploading && (
             <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-white/70">
               <LoaderCircle className="size-6 animate-spin text-brand" />
@@ -82,7 +166,7 @@ export default function ImageUploader({ url, onChange }) {
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
-          className={`flex aspect-square cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed text-center transition ${
+          className={`flex aspect-[3/2] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed text-center transition ${
             dragging ? 'border-brand bg-brand-soft' : 'border-border-strong bg-surface-muted hover:border-brand'
           }`}
         >

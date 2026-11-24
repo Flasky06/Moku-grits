@@ -16,11 +16,11 @@ export default function StatCard({ icon: Icon, label, value, highlight = false, 
     >
       {highlight && <span className="pointer-events-none absolute -top-10 -right-10 size-32 rounded-full bg-white/5" />}
       <span
-        className={`flex size-10 items-center justify-center rounded-xl ${highlight ? 'bg-white/10 text-highlight' : accent ? `${accent.soft} ${accent.text}` : 'bg-surface-raised text-brand'}`}
+        className={`flex size-10 items-center justify-center rounded-xl ${highlight ? 'bg-white/10 text-white' : accent ? `${accent.soft} ${accent.text}` : 'bg-surface-raised text-brand'}`}
       >
         <Icon className="size-5" aria-hidden="true" />
       </span>
-      <span className={`mt-4 block text-[11px] font-semibold tracking-wider uppercase ${highlight ? 'text-white/75' : 'text-ink-subtle'}`}>
+      <span className={`mt-4 block text-[11px] font-semibold tracking-wider uppercase ${highlight ? 'text-white/90' : 'text-ink-subtle'}`}>
         {label}
       </span>
       <span className="mt-0.5 block text-2xl font-bold tabular-nums">{value}</span>

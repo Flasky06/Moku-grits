@@ -17,21 +17,26 @@
   --color-border-strong: #cfd9dc;
   --color-ink: #10232b;
   --color-ink-muted: #4f6670;
-  --color-ink-subtle: #8fa1a8;
+  --color-ink-subtle: #667277; /* small labels and hints; 4.9:1 on white */
   --color-danger: #dc2626;
-  /* Teal of the mark, darkened enough to read as text on white. */
-  --color-accent-teal-strong: #0b7c78;
+  --color-whatsapp: #25d366; /* WhatsApp's official green, for its icon only */
 
-  --color-brand: #0e4b5c; /* wordmark */
-  --color-brand-hover: #0a3a48;
+  /* A brighter version of the wordmark teal (#0e4b5c), for a livelier header bar,
+     footer and buttons. White text on it reads at 6.2:1. */
+  --color-brand: #0d6b7d;
+  --color-brand-hover: #0a5666;
   --color-brand-soft: #e4f1f3;
-  --color-highlight: #f28322; /* underline under the wordmark */
+  --color-highlight: #f28322; /* underline under the wordmark (decoration) */
 
-  /* The four colours of the mark. */
+  /* The four colours of the mark, bright: for decoration (stripe, dots). */
   --color-accent-teal: #14b5b0;
   --color-accent-orange: #f28322;
   --color-accent-blue: #2170b6;
   --color-accent-magenta: #d6246e;
+  /* Deeper teal and orange for text and icons on white or pale tints (4.5:1+).
+     Blue and magenta already read well as they are. */
+  --color-accent-teal-strong: #0b7c78;
+  --color-accent-orange-strong: #b36119;
   --color-sale: #d6246e;
 
   --shadow-card: 0 1px 2px rgb(16 24 20 / 0.04), 0 2px 8px rgb(16 24 20 / 0.04);

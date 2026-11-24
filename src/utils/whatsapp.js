@@ -10,10 +10,12 @@ export function productUrl(product) {
   return `${window.location.origin}/products/${product.slug}`
 }
 
-export function orderLink(product, quantity = 1) {
+export function orderLink(product, quantity = 1, color = '') {
   return buildLink(
     `Hi ${env.storeName}, I'd like to order:\n\n` +
-      `${product.name}\nQuantity: ${quantity}\n` +
+      `${product.name}\n` +
+      (color ? `Colour: ${color}\n` : '') +
+      `Quantity: ${quantity}\n` +
       `Price: ${formatPrice(product.price)} each (${formatPrice(product.price * quantity)} total)\n\n` +
       productUrl(product),
   )

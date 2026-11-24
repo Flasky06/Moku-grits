@@ -257,6 +257,12 @@ create table public.products (
   category_id       uuid references public.categories (id) on delete set null,
   image_url         text,
   image_path        text,
+  -- Extra photos after the main one: [{ "url": "...", "path": "..." }, ...]
+  gallery           jsonb not null default '[]'::jsonb check (jsonb_typeof(gallery) = 'array'),
+  -- Specifications table: [{ "label": "Battery", "value": "50 hours" }, ...]
+  specs             jsonb not null default '[]'::jsonb check (jsonb_typeof(specs) = 'array'),
+  -- Colour options the customer can pick, e.g. {Black, Blue}
+  colors            text[] not null default '{}',
   -- Optional link to a TikTok / YouTube / Instagram / Facebook video of the item.
   video_url         text check (video_url is null or video_url ~* '^https?://'),
   -- In stock / out of stock only: most stock is sourced on demand, not counted.
@@ -287,8 +293,18 @@ create trigger products_set_updated_at
 
 
 -- -----------------------------------------------------------------------------
--- 3. Row Level Security
+-- 3. Table access + Row Level Security
+-- Newer Supabase projects don't grant table access to the website's roles
+-- automatically, so grant it here. RLS policies below then decide which rows
+-- each role can actually read or change.
 -- -----------------------------------------------------------------------------
+
+grant usage on schema public to anon, authenticated;
+grant select on public.categories, public.products to anon, authenticated;
+grant insert, update, delete on public.categories, public.products to authenticated;
+grant select, update on public.profiles to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+grant execute on function public.is_team_member() to anon, authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.categories enable row level security;

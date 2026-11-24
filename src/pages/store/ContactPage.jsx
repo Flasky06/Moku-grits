@@ -1,12 +1,13 @@
-import { Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
+import { Clock, Mail, MapPin, Phone } from 'lucide-react'
 import Container from '@/components/ui/Container'
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
 import { storeInfo } from '@/config/store'
 import { generalEnquiryLink } from '@/utils/whatsapp'
 
 export default function ContactPage() {
   const details = [
     storeInfo.phone && { icon: Phone, label: 'Call', value: storeInfo.phone, href: storeInfo.phoneHref },
-    storeInfo.whatsappDisplay && { icon: MessageCircle, label: 'WhatsApp', value: storeInfo.whatsappDisplay, href: generalEnquiryLink(), external: true },
+    storeInfo.whatsappDisplay && { icon: WhatsAppIcon, label: 'WhatsApp', value: storeInfo.whatsappDisplay, href: generalEnquiryLink(), external: true },
     storeInfo.email && { icon: Mail, label: 'Email', value: storeInfo.email, href: `mailto:${storeInfo.email}` },
     storeInfo.address && { icon: MapPin, label: 'Location', value: storeInfo.address },
   ].filter(Boolean)
@@ -22,7 +23,7 @@ export default function ContactPage() {
         rel="noreferrer"
         className="mt-6 flex h-13 items-center justify-center gap-2 rounded-full bg-brand font-semibold text-white hover:bg-brand-hover"
       >
-        <MessageCircle className="size-5" /> Chat on WhatsApp
+        <WhatsAppIcon className="size-6" /> Chat on WhatsApp
       </a>
 
       <ul className="mt-10 divide-y divide-border rounded-2xl border border-border">

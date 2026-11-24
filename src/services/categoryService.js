@@ -5,13 +5,32 @@ import { uniqueSlug } from '@/utils/slug'
 
 const TABLE = 'categories'
 
-// Flat list (groups and subcategories) in display order. Use utils/categories to build the tree.
-export async function getCategories() {
+// The header, menu, search, footer and shop all need the category list. They share one
+// request: the first caller starts it and the others reuse the same promise. Any change
+// to categories clears it so the next read is fresh.
+let cachedCategories = null
+
+export function clearCategoryCache() {
+  cachedCategories = null
+}
+
+async function loadCategories() {
   if (!supabase) return [...mockStore.categories].sort(byPosition)
 
   const { data, error } = await supabase.from(TABLE).select('*').order('position').order('name')
   if (error) throw error
   return data
+}
+
+// Flat list (groups and subcategories) in display order. Use utils/categories to build the tree.
+export function getCategories() {
+  if (!cachedCategories) {
+    cachedCategories = loadCategories().catch((error) => {
+      clearCategoryCache() // let the next caller retry
+      throw error
+    })
+  }
+  return cachedCategories
 }
 
 export async function getCategoryBySlug(slug) {
@@ -45,11 +64,13 @@ export async function createCategory({ name, parent_id = null }) {
   if (!supabase) {
     const category = { ...values, id: crypto.randomUUID(), created_at: new Date().toISOString() }
     mockStore.setCategories([...mockStore.categories, category])
+    clearCategoryCache()
     return category
   }
 
   const { data, error } = await supabase.from(TABLE).insert(values).select().single()
   if (error) throw error
+  clearCategoryCache()
   return data
 }
 
@@ -65,11 +86,13 @@ export async function updateCategory(id, { name, parent_id = null }) {
 
   if (!supabase) {
     mockStore.setCategories(mockStore.categories.map((c) => (c.id === id ? { ...c, ...values } : c)))
+    clearCategoryCache()
     return { id, ...values }
   }
 
   const { data, error } = await supabase.from(TABLE).update(values).eq('id', id).select().single()
   if (error) throw error
+  clearCategoryCache()
   return data
 }
 
@@ -83,9 +106,11 @@ export async function deleteCategory(id) {
   if (!supabase) {
     mockStore.setCategories(mockStore.categories.filter((c) => c.id !== id))
     mockStore.setProducts(mockStore.products.map((p) => (p.category_id === id ? { ...p, category_id: null } : p)))
+    clearCategoryCache()
     return
   }
 
   const { error } = await supabase.from(TABLE).delete().eq('id', id)
   if (error) throw error
+  clearCategoryCache()
 }

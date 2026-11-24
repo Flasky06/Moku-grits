@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { ChevronDown, ChevronLeft, ChevronRight, Menu, MessageCircle, Phone } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Menu, Phone } from 'lucide-react'
 import HeaderSearch from '@/components/layout/HeaderSearch'
 import Container from '@/components/ui/Container'
 import Drawer from '@/components/ui/Drawer'
 import Logo from '@/components/ui/Logo'
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
 import { storeInfo } from '@/config/store'
 import { useCategories, useProducts } from '@/hooks/useCatalogue'
 import { buildCategoryTree, findBySlug, topLevel } from '@/utils/categories'
@@ -67,7 +68,7 @@ function CategoryNav() {
 
   const link = (active) =>
     `relative shrink-0 py-3 text-sm font-medium whitespace-nowrap transition ${
-      active ? 'text-white after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full after:bg-highlight' : 'text-white/75 hover:text-white'
+      active ? 'text-white after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full after:bg-highlight' : 'text-white/90 hover:text-white'
     }`
 
   const fade = `${edges.right ? 'mask-r-from-85%' : ''} ${edges.left ? 'mask-l-from-85%' : ''}`
@@ -141,7 +142,7 @@ function MobileMenu({ onClose }) {
             rel="noreferrer"
             className="flex h-12 items-center justify-center gap-2 rounded-xl bg-brand font-semibold text-white hover:bg-brand-hover"
           >
-            <MessageCircle className="size-5" /> Chat on WhatsApp
+            <WhatsAppIcon className="size-6" /> Chat on WhatsApp
           </a>
           <a href={storeInfo.phoneHref} className="flex h-12 items-center justify-center gap-2 rounded-xl border border-border-strong font-semibold">
             <Phone className="size-4" /> Call {storeInfo.phone}
@@ -163,7 +164,7 @@ function MobileMenu({ onClose }) {
               }`}
             >
               <span className="flex items-center gap-2.5">
-                <span className={`size-2.5 rounded-full ring-2 ring-white ${accentAt(i).solid}`} aria-hidden="true" />
+                <span className={`size-2.5 rounded-full ring-2 ring-white ${accentAt(i).bright}`} aria-hidden="true" />
                 {group.name}
               </span>
               <ChevronDown className="size-4 text-ink-subtle transition group-open/cat:rotate-180" aria-hidden="true" />

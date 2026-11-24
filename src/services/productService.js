@@ -17,6 +17,9 @@ const EDITABLE_FIELDS = [
   'category_id',
   'image_url',
   'image_path',
+  'gallery',
+  'specs',
+  'colors',
   'video_url',
   'is_available',
   'is_featured',
@@ -55,6 +58,9 @@ function normalize(p) {
     ...p,
     price: Number(p.price),
     compare_at_price: p.compare_at_price == null ? null : Number(p.compare_at_price),
+    gallery: Array.isArray(p.gallery) ? p.gallery : [],
+    specs: Array.isArray(p.specs) ? p.specs : [],
+    colors: Array.isArray(p.colors) ? p.colors : [],
   }
 }
 
@@ -190,17 +196,19 @@ export async function deleteProduct(product) {
     const { error } = await supabase.from(TABLE).delete().eq('id', product.id)
     if (error) throw error
   }
-  await deleteProductImage(product.image_path)
+  // Remove the main photo and any gallery photos from storage.
+  await Promise.all([product.image_path, ...(product.gallery ?? []).map((g) => g.path)].map(deleteProductImage))
 }
 
-// Copies a product as a draft. The image file is shared, so the copy gets no image_path
-// (deleting the copy must not delete the original's file).
+// Copies a product as a draft. Photo files are shared, so the copy gets no image paths
+// (deleting the copy must not delete the original's files).
 export async function duplicateProduct(product) {
   return createProduct({
     ...product,
     name: `${product.name} (copy)`,
     slug: `${product.slug}-copy`,
     image_path: null,
+    gallery: (product.gallery ?? []).map((g) => ({ url: g.url, path: null })),
     status: 'draft',
     is_featured: false,
   })

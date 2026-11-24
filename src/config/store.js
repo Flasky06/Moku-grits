@@ -21,7 +21,7 @@ export const storeInfo = {
   // Selling points in the strip above the footer. `icon` is a Lucide icon name
   // mapped in FeatureStrip.jsx. Only list promises the business actually keeps.
   features: [
-    { icon: 'MessageCircle', title: 'Order on WhatsApp', text: 'One message, no account' },
+    { icon: 'WhatsApp', title: 'Order on WhatsApp', text: 'One message, no account' },
     { icon: 'Tag', title: 'Clear pricing', text: 'Prices shown upfront' },
     { icon: 'Phone', title: 'Call us', text: '0790 050 810' },
     { icon: 'MapPin', title: 'Visit our shop', text: 'Luthuli Street, Nairobi' },

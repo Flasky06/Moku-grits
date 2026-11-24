@@ -10,6 +10,7 @@ import ProductImage from '@/components/product/ProductImage'
 import StockStatus from '@/components/product/StockStatus'
 import { isSupabaseConfigured } from '@/config/env'
 import { mockStore } from '@/data/mockStore'
+import { clearCategoryCache } from '@/services/categoryService'
 import { useAllProducts } from '@/hooks/useCatalogue'
 import { formatPrice } from '@/utils/format'
 import { isOutOfStock, summarizeInventory } from '@/utils/inventory'
@@ -123,6 +124,7 @@ export default function AdminDashboardPage() {
         confirmLabel="Reset"
         onConfirm={() => {
           mockStore.reset()
+          clearCategoryCache()
           setConfirmReset(false)
           reload()
         }}
