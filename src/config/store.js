@@ -7,7 +7,7 @@ export const storeInfo = {
   tagline: 'Phones • Gadgets • Accessories',
   // WhatsApp line used for orders and enquiries (digits only, international format).
   whatsappNumber: env.whatsappNumber,
-  whatsappDisplay: '0746 158 694',
+  whatsappDisplay: '0790 050 810',
   // Calls line.
   phone: '0790 050 810',
   phoneHref: 'tel:+254790050810',

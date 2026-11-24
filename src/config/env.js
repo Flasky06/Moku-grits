@@ -8,7 +8,7 @@ export const env = {
   storageBucket: import.meta.env.VITE_SUPABASE_STORAGE_BUCKET || 'product-images',
   storeName: import.meta.env.VITE_STORE_NAME || 'Moku Grits',
   // Moku Grits' WhatsApp line by default; override per environment if needed.
-  whatsappNumber: import.meta.env.VITE_WHATSAPP_NUMBER || '254746158694',
+  whatsappNumber: import.meta.env.VITE_WHATSAPP_NUMBER || '254790050810',
   currency: import.meta.env.VITE_CURRENCY || 'KES',
 }
 

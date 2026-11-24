@@ -8,12 +8,12 @@ Online shop and admin dashboard for **Moku Grits — Phones • Gadgets • Acce
 
 | | |
 | --- | --- |
-| WhatsApp (orders & enquiries) | 0746 158 694 |
+| WhatsApp (orders & enquiries) | 0790 050 810 |
 | Calls | 0790 050 810 |
 | Email | mokugrits@gmail.com |
 | Address | Luthuli Street, Nairobi |
 
-These, the opening hours and the selling points above the footer are set in [`src/config/store.js`](src/config/store.js). The WhatsApp number that orders go to can also be overridden with `VITE_WHATSAPP_NUMBER` (digits only, e.g. `254746158694`).
+These, the opening hours and the selling points above the footer are set in [`src/config/store.js`](src/config/store.js). The WhatsApp number that orders go to can also be overridden with `VITE_WHATSAPP_NUMBER` (digits only, e.g. `254790050810`).
 
 > Opening hours are still placeholders (Mon–Fri 8:00–18:00, Sat 9:00–16:00, Sun closed). Update them in `store.js`.
 
