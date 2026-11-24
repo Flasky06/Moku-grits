@@ -1,0 +1,136 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { ExternalLink, FolderTree, LayoutDashboard, LogOut, Menu, Package, Users } from 'lucide-react'
+import Logo from '@/components/ui/Logo'
+import Drawer from '@/components/ui/Drawer'
+import { isSupabaseConfigured } from '@/config/env'
+import { storeInfo } from '@/config/store'
+import { useAuth } from '@/context/AuthContext'
+import { ROLES } from '@/services/authService'
+
+// `roles`: who sees the link. Matches the route guards in App.jsx.
+const navItems = [
+  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['admin', 'staff'] },
+  { to: '/admin/products', label: 'Products', icon: Package, roles: ['admin', 'staff'] },
+  { to: '/admin/categories', label: 'Categories', icon: FolderTree, roles: ['admin'] },
+  { to: '/admin/users', label: 'Team', icon: Users, roles: ['admin'] },
+]
+
+// `inDrawer`: the phone drawer already shows its own header, so skip the logo row there.
+function Sidebar({ onNavigate, inDrawer = false }) {
+  const { profile, role, signOut } = useAuth()
+  const displayName = profile?.full_name || profile?.username
+  const initial = (displayName ?? 'A')[0].toUpperCase()
+
+  return (
+    <div className="flex h-full flex-col">
+      {!inDrawer && (
+        <Link to="/admin" onClick={onNavigate} className="flex h-16 items-center border-b border-border px-6">
+          <Logo className="h-9" />
+        </Link>
+      )}
+
+      <nav className="flex-1 space-y-1 p-4" aria-label="Admin">
+        {navItems.filter((item) => item.roles.includes(role)).map(({ to, label, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                isActive ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-surface-raised hover:text-ink'
+              }`
+            }
+          >
+            <Icon className="size-[18px]" aria-hidden="true" />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="space-y-3 border-t border-border p-4">
+        <a
+          href="/"
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-surface-raised hover:text-ink"
+        >
+          <ExternalLink className="size-[18px]" aria-hidden="true" />
+          View store
+        </a>
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-3 shadow-card">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">
+            {initial}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">{displayName}</span>
+            <span className="text-xs text-ink-subtle">
+              {ROLES[role]?.label}
+              {!isSupabaseConfigured && ' · Demo'}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={signOut}
+            aria-label="Sign out"
+            className="flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-raised hover:text-ink"
+          >
+            <LogOut className="size-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function AdminLayout() {
+  const { pathname } = useLocation()
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const closeDrawer = useCallback(() => setDrawerOpen(false), [])
+
+  // Close the drawer when the page changes (e.g. browser back), during render.
+  const [lastPath, setLastPath] = useState(pathname)
+  if (pathname !== lastPath) {
+    setLastPath(pathname)
+    setDrawerOpen(false)
+  }
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  return (
+    <div className="theme-admin min-h-dvh bg-surface-muted text-ink">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-border bg-surface lg:block">
+        <Sidebar />
+      </aside>
+
+      {/* Mobile top bar + drawer */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface px-4 lg:hidden">
+        <Link to="/admin" aria-label={`${storeInfo.name} admin`}>
+          <Logo className="h-8" />
+        </Link>
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-label="Open menu"
+          className="flex size-10 items-center justify-center rounded-lg hover:bg-surface-raised"
+        >
+          <Menu className="size-5" />
+        </button>
+      </header>
+      {drawerOpen && (
+        <Drawer title="Menu" onClose={closeDrawer} className="lg:hidden">
+          <Sidebar onNavigate={closeDrawer} inDrawer />
+        </Drawer>
+      )}
+
+      <main className="lg:pl-64">
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,160 @@
+@import 'tailwindcss';
+
+/* Design tokens, taken from the Moku Grits logo: deep teal wordmark, the four
+   colours of the mark (teal, orange, blue, magenta) and its squared lettering.
+   Components only use these semantic names, so the palette can be swapped here. */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Chakra Petch echoes the cut-corner letters of the "Moku Grits" wordmark. */
+  --font-display: 'Chakra Petch', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Neutrals tinted toward the brand teal. */
+  --color-surface: #ffffff;
+  --color-surface-muted: #f5f8f9;
+  --color-surface-raised: #edf2f3;
+  --color-surface-input: #f1f5f6;
+  --color-border: #e3e9eb;
+  --color-border-strong: #cfd9dc;
+  --color-ink: #10232b;
+  --color-ink-muted: #4f6670;
+  --color-ink-subtle: #8fa1a8;
+  --color-danger: #dc2626;
+  /* Teal of the mark, darkened enough to read as text on white. */
+  --color-accent-teal-strong: #0b7c78;
+
+  --color-brand: #0e4b5c; /* wordmark */
+  --color-brand-hover: #0a3a48;
+  --color-brand-soft: #e4f1f3;
+  --color-highlight: #f28322; /* underline under the wordmark */
+
+  /* The four colours of the mark. */
+  --color-accent-teal: #14b5b0;
+  --color-accent-orange: #f28322;
+  --color-accent-blue: #2170b6;
+  --color-accent-magenta: #d6246e;
+  --color-sale: #d6246e;
+
+  --shadow-card: 0 1px 2px rgb(16 24 20 / 0.04), 0 2px 8px rgb(16 24 20 / 0.04);
+  --shadow-lift: 0 4px 10px rgb(16 24 20 / 0.06), 0 12px 28px rgb(16 24 20 / 0.08);
+}
+
+/* Admin scope. Shares the light palette; kept as a hook for admin-only tweaks. */
+.theme-admin {
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    color-scheme: light;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  /* TVs and very large monitors are viewed from further away: scale the whole
+     rem-based layout (text, spacing, page width) up by 25%. */
+  @media (min-width: 2200px) {
+    html {
+      font-size: 125%;
+    }
+  }
+
+  body {
+    @apply bg-surface text-ink font-sans;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand;
+  }
+}
+
+/* iOS Safari zooms the page when a field under 16px gets focus. Unlayered so it
+   wins over text-sm utilities, and only on phone widths. */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Two stacked range inputs form one dual-handle slider: the tracks ignore the
+   pointer so each thumb stays grabbable. The visible track is drawn in JSX. */
+@layer components {
+  .dual-range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    pointer-events: none;
+  }
+  .dual-range::-webkit-slider-runnable-track {
+    background: transparent;
+  }
+  .dual-range::-webkit-slider-thumb {
+    appearance: none;
+    pointer-events: auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    background: var(--color-surface);
+    border: 2px solid var(--color-brand);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+    cursor: grab;
+  }
+  .dual-range::-moz-range-thumb {
+    pointer-events: auto;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: var(--color-surface);
+    border: 2px solid var(--color-brand);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+    cursor: grab;
+  }
+  .dual-range:focus-visible::-webkit-slider-thumb {
+    outline: 3px solid color-mix(in srgb, var(--color-brand) 30%, transparent);
+  }
+}
+
+/* Drawer open animations (used via motion-safe:animate-[...] in Drawer.jsx). */
+@keyframes drawer-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes drawer-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes drawer-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Thin four-colour stripe, the logo's signature, used at the top of the header and footer. */
+@utility brand-stripe {
+  background: linear-gradient(
+    90deg,
+    var(--color-accent-teal) 0 25%,
+    var(--color-accent-orange) 25% 50%,
+    var(--color-accent-blue) 50% 75%,
+    var(--color-accent-magenta) 75% 100%
+  );
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
