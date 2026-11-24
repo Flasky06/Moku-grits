@@ -1,13 +1,12 @@
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronRight, PackageX, Send, ShoppingBag, Smartphone } from 'lucide-react'
+import { ChevronRight, PackageX } from 'lucide-react'
 import PriceTag from '@/components/product/PriceTag'
 import ProductActions from '@/components/product/ProductActions'
 import ProductGrid from '@/components/product/ProductGrid'
 import ProductImage from '@/components/product/ProductImage'
 import ProductVideo from '@/components/product/ProductVideo'
 import StockStatus from '@/components/product/StockStatus'
-import QuantityStepper from '@/components/product/QuantityStepper'
 import Container from '@/components/ui/Container'
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
 import EmptyState from '@/components/ui/EmptyState'
@@ -19,13 +18,7 @@ import { categoryPath } from '@/utils/categories'
 import { isInStock } from '@/utils/inventory'
 import { enquiryLink, orderLink } from '@/utils/whatsapp'
 
-const steps = [
-  { icon: ShoppingBag, text: 'Choose what you want and how many' },
-  { icon: Send, text: 'Tap “Order on WhatsApp” — your order is written for you' },
-  { icon: Smartphone, text: 'Send the message and we’ll confirm your order' },
-]
-
-// Keyed by slug so local state (quantity, colour) resets when moving between products.
+// Keyed by slug so local state (colour) resets when moving between products.
 export default function ProductDetailRoute() {
   const { slug } = useParams()
   return <ProductDetailPage key={slug} slug={slug} />
@@ -35,7 +28,6 @@ function ProductDetailPage({ slug }) {
   const { product, loading } = useProduct(slug)
   const { categories } = useCategories()
   const { products: related } = useProducts({ categoryIds: product?.category_id ? [product.category_id] : [], enabled: Boolean(product) })
-  const [quantity, setQuantity] = useState(1)
   const [color, setColor] = useState(null)
 
   if (loading) {
@@ -76,7 +68,7 @@ function ProductDetailPage({ slug }) {
   const chosenColor = color ?? colors[0] ?? ''
   const photos = [product.image_url, ...(product.gallery ?? []).map((g) => g.url)].filter(Boolean)
   const specs = product.specs ?? []
-  const primaryLink = inStock ? orderLink(product, quantity, chosenColor) : enquiryLink(product)
+  const primaryLink = inStock ? orderLink(product, chosenColor) : enquiryLink(product)
   const primaryLabel = inStock ? 'Order on WhatsApp' : 'Ask when it’s back'
 
   return (
@@ -118,7 +110,7 @@ function ProductDetailPage({ slug }) {
             <div className="mt-4">
               <PriceTag product={product} size="lg" />
               {discount > 0 && (
-                <p className="mt-1 text-sm font-medium text-sale">You save {formatPrice(product.compare_at_price - product.price)}</p>
+                <p className="mt-1.5 text-sm text-ink-muted">You save {formatPrice(product.compare_at_price - product.price)}</p>
               )}
             </div>
 
@@ -148,17 +140,6 @@ function ProductDetailPage({ slug }) {
                   </div>
                 </fieldset>
               )}
-              {inStock && (
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Quantity</span>
-                  <QuantityStepper value={quantity} onChange={setQuantity} />
-                </div>
-              )}
-              {inStock && quantity > 1 && (
-                <p className="flex justify-between text-sm text-ink-muted">
-                  Total <span className="font-semibold text-ink tabular-nums">{formatPrice(product.price * quantity)}</span>
-                </p>
-              )}
               <a
                 href={primaryLink}
                 target="_blank"
@@ -177,24 +158,9 @@ function ProductDetailPage({ slug }) {
                   Ask a question
                 </a>
               )}
+              {inStock && <p className="text-center text-xs text-ink-subtle">Tap “Order on WhatsApp” — your order is written for you.</p>}
             </div>
 
-            <div className="mt-6 rounded-2xl bg-surface-muted p-4 sm:p-5">
-              <h2 className="text-sm font-semibold">How ordering works</h2>
-              <ol className="mt-3 space-y-3">
-                {steps.map(({ icon: Icon, text }, i) => (
-                  <li key={text} className="flex items-center gap-3 text-sm text-ink-muted">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-brand shadow-card">
-                      <Icon className="size-4" aria-hidden="true" />
-                    </span>
-                    <span>
-                      <span className="sr-only">Step {i + 1}: </span>
-                      {text}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </div>
           </div>
         </div>
 
@@ -242,7 +208,7 @@ function ProductDetailPage({ slug }) {
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs text-ink-muted">{product.name}</p>
-            <p className="font-bold tabular-nums">{formatPrice(product.price * (inStock ? quantity : 1))}</p>
+            <p className="font-bold tabular-nums">{formatPrice(product.price)}</p>
           </div>
           <a
             href={primaryLink}

@@ -10,7 +10,7 @@ export default function ProductCard({ product, categoryName }) {
   const soldOut = !isInStock(product)
 
   return (
-    <article className="group relative flex flex-col rounded-2xl border border-border bg-surface p-2.5 transition-colors hover:border-brand sm:p-3">
+    <article className="group relative flex flex-col rounded-2xl border border-border bg-surface p-2.5 transition-colors hover:border-gold focus-within:border-gold sm:p-3">
       <div className="relative overflow-hidden rounded-xl">
         <ProductImage
           src={product.image_url}

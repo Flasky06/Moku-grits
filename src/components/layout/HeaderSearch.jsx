@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Search, X } from 'lucide-react'
 import ProductImage from '@/components/product/ProductImage'
-import CategoryOptions from '@/components/ui/CategoryOptions'
 import { useCategories, useProducts } from '@/hooks/useCatalogue'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { withDescendants } from '@/utils/categories'
+import { flattenTree, withDescendants } from '@/utils/categories'
 import { formatPrice } from '@/utils/format'
 
 const MAX_SUGGESTIONS = 6
@@ -25,6 +24,9 @@ export default function HeaderSearch({ className = '' }) {
 
   const { categories } = useCategories()
   const category = categories.find((c) => c.slug === categorySlug)
+  // Only the groups are listed (a group searches all its subcategories). When a subcategory
+  // is picked from the menu, it's listed too so the box shows the current filter.
+  const scopeOptions = flattenTree(categories).filter((c) => !c.depth || c.id === category?.id)
   const term = useDebouncedValue(query.trim())
   const showSuggestions = open && !onShop && term.length >= 2
   const { products } = useProducts({ search: term, categoryIds: withDescendants(categories, category?.id), enabled: showSuggestions })
@@ -99,7 +101,11 @@ export default function HeaderSearch({ className = '' }) {
             className="h-full max-w-40 cursor-pointer appearance-none bg-transparent pr-7 pl-3.5 text-sm font-medium text-ink-muted focus:outline-none"
           >
             <option value="">All categories</option>
-            <CategoryOptions categories={categories} valueKey="slug" />
+            {scopeOptions.map((c) => (
+              <option key={c.id} value={c.slug}>
+                {c.depth ? `   ${c.name}` : c.name}
+              </option>
+            ))}
           </select>
           <svg className="pointer-events-none absolute top-1/2 right-2.5 size-3 -translate-y-1/2 text-ink-subtle" viewBox="0 0 12 12" fill="none" aria-hidden="true">
             <path d="M3 4.5 6 7.5l3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -131,7 +137,7 @@ export default function HeaderSearch({ className = '' }) {
           )}
         </div>
 
-        <button type="submit" className="hidden shrink-0 items-center gap-2 bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover sm:flex">
+        <button type="submit" className="hidden shrink-0 items-center gap-2 bg-gold px-5 text-sm font-semibold text-ink hover:bg-gold-hover sm:flex">
           <Search className="size-4" aria-hidden="true" />
           Search
         </button>
