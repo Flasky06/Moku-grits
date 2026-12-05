@@ -68,9 +68,12 @@ where email = 'mokuna@users.mokugrits.local';
 
 - **Products** — name, brand, category, description, price, optional *was price* for discounts, in stock / out of stock, Active or Draft, Featured, a main photo, up to 7 extra photos and an optional TikTok / YouTube / Instagram / Facebook video link.
 - **Product details** (all optional):
+  - **Key features** — up to 6 short points, one per line, shown beside the price. Text before a colon shows in bold (e.g. *Battery: Up to 18 hours*).
   - **Description** with light formatting: `## Heading`, `- bullet point`, `**bold**`. Put key features as bullets. Use *Preview* to check it.
   - **Specifications** — name / value rows (e.g. *Battery* / *Up to 18 hours*), shown as a table.
   - **Colours** — customers pick one and it's added to their WhatsApp order message.
+- **Colours** — the list the product form ticks from (Admin → Colours, admins only). A product can have one or several (e.g. a charger in Black, White and Blue); the customer picks one and it's added to the WhatsApp order. Deleting a colour removes it from its products.
+- **Brands** — the list the product form picks from (Admin → Brands, admins only). Renaming a brand updates all its products; a brand still in use can't be deleted.
 - **Categories** — two levels: groups (e.g. *Mobile Accessories*) and subcategories (e.g. *Power Banks*). Subcategories with no products are hidden from the shop menu.
 - **Stock** is a simple in stock / out of stock switch; most stock is sourced on demand, so there are no quantities.
 
@@ -79,18 +82,15 @@ where email = 'mokuna@users.mokugrits.local';
 ## Supabase setup
 
 1. Create a Supabase project. Copy the **Project URL** and the **publishable key** (Project Settings → API Keys) into `.env.local`.
-2. In the **SQL Editor**, paste and run [`supabase/schema.sql`](supabase/schema.sql) once, on the empty project. It creates the tables, table permissions, Row Level Security, the `product-images` storage bucket and the client's categories.
+2. In the **SQL Editor**, paste and run [`supabase/schema.sql`](supabase/schema.sql). It creates the tables, table permissions, Row Level Security, the `product-images` storage bucket and the client's categories and brands, and starter colours.
+   **Warning:** its first step deletes any earlier Moku Grits tables, their products, categories, brands and colours, and all team logins, so the database starts clean. Uploaded photos stay in Storage.
 3. Create the first admin: copy the `create_first_admin(...)` line from the bottom of `schema.sql`, put in the username and password, and run just that line.
 4. In **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**.
 5. Restart `npm run dev` and sign in at `/admin/login`.
 
-**Already set up before extra photos, specifications and colours were added?** Run [`supabase/add-product-details.sql`](supabase/add-product-details.sql) once (safe to repeat).
-
-If the shop shows no categories and the browser reports *permission denied*, the table permissions are missing — run [`supabase/fix-table-access.sql`](supabase/fix-table-access.sql) (safe to repeat).
-
 Usernames are stored in Supabase as internal addresses like `mokuna@users.mokugrits.local` (never emailed). The domain must match in `schema.sql` and `src/services/authService.js`.
 
-**Security:** customers can only read categories and **active** products. Drafts, all changes and image uploads require a team account, and this is enforced in the database (RLS), not just the UI. Only the publishable key belongs in the website — never the secret / service-role key.
+**Security:** customers can only read categories, brands, colours and **active** products. Drafts, all changes and image uploads require a team account, and this is enforced in the database (RLS), not just the UI. Only the publishable key belongs in the website — never the secret / service-role key.
 
 ## Deployment
 
@@ -124,7 +124,7 @@ src/
   pages/        Route pages (store/, admin/)
   services/     Data access — every database call lives here
   utils/        Pure helpers (prices, categories, WhatsApp links, video links, …)
-supabase/       schema.sql and fix-table-access.sql
+supabase/       schema.sql (the whole database setup)
 brand-source/   Original logo files (not published)
 public/brand/   Logo files used by the site
 ```

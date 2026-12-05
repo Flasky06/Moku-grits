@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { ExternalLink, FolderTree, LayoutDashboard, LogOut, Menu, Package, Users } from 'lucide-react'
+import { ExternalLink, FolderTree, LayoutDashboard, LogOut, Menu, Package, Palette, Tag, Users } from 'lucide-react'
 import Logo from '@/components/ui/Logo'
 import Drawer from '@/components/ui/Drawer'
 import { isSupabaseConfigured } from '@/config/env'
@@ -13,6 +13,8 @@ const navItems = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['admin', 'staff'] },
   { to: '/admin/products', label: 'Products', icon: Package, roles: ['admin', 'staff'] },
   { to: '/admin/categories', label: 'Categories', icon: FolderTree, roles: ['admin'] },
+  { to: '/admin/brands', label: 'Brands', icon: Tag, roles: ['admin'] },
+  { to: '/admin/colors', label: 'Colours', icon: Palette, roles: ['admin'] },
   { to: '/admin/users', label: 'Team', icon: Users, roles: ['admin'] },
 ]
 

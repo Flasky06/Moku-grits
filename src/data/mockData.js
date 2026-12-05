@@ -63,6 +63,8 @@ export const mockCategories = categoryTree.flatMap(([group, children], g) => {
 })
 
 const cat = (name) => `cat-${slugify(name)}`
+const brandId = (name) => `brand-${slugify(name)}`
+const colorId = (name) => `color-${slugify(name)}`
 
 // Photo ids, named so rows below stay readable.
 const photo = {
@@ -228,6 +230,7 @@ const details = {
   'Apple MacBook Air M2 13" 256GB': {
     gallery: [photo.macbookDark, photo.keyboard],
     colors: ['Midnight', 'Starlight', 'Space Grey', 'Silver'],
+    keyFeatures: ['Chip: Apple M2 for fast everyday work', 'Display: 13.6" Liquid Retina', 'Battery: Up to 18 hours', 'Silent, fan-less design'],
     description:
       'Strikingly thin and fast, so you can work, play or create anywhere.\n\n' +
       '## Key features\n' +
@@ -257,6 +260,7 @@ const details = {
   },
   'JBL Flip 6 Portable Speaker': {
     colors: ['Black', 'Blue', 'Red', 'Teal'],
+    keyFeatures: ['Waterproof: IP67, pool and beach ready', 'Battery: Up to 12 hours of play', 'Bold JBL Original Pro Sound'],
     specs: [
       ['Battery', 'Up to 12 hours'],
       ['Water resistance', 'IP67 (waterproof and dustproof)'],
@@ -277,9 +281,21 @@ const details = {
 // Stagger created_at one day apart (later entries are newer) so "Newest" sorting has data.
 const DAY = 24 * 60 * 60 * 1000
 
+// The brands used by the sample products, as a separate list (like the brands table).
+export const mockBrands = [...new Set(rows.map(([brand]) => brand))]
+  .sort((a, b) => a.localeCompare(b))
+  .map((name) => ({ id: brandId(name), name, slug: slugify(name) }))
+
+// Starter colours (like the colors table) plus any colour the sample products use.
+const starterColors = ['Black', 'White', 'Silver', 'Grey', 'Space Grey', 'Gold', 'Rose Gold', 'Blue', 'Navy', 'Green',
+  'Red', 'Pink', 'Purple', 'Yellow', 'Orange', 'Brown', 'Teal', 'Midnight', 'Starlight', 'Titanium']
+export const mockColors = [...new Set([...starterColors, ...Object.values(details).flatMap((d) => d.colors ?? [])])]
+  .sort((a, b) => a.localeCompare(b))
+  .map((name) => ({ id: colorId(name), name, slug: slugify(name) }))
+
 export const mockProducts = rows.map(([brand, name, subcategory, price, inStock, is_featured, imageId, description], i) => ({
   id: `prod-${i + 1}`,
-  brand,
+  brand_id: brandId(brand),
   name,
   slug: slugify(name),
   description: details[name]?.description ?? description,
@@ -291,7 +307,8 @@ export const mockProducts = rows.map(([brand, name, subcategory, price, inStock,
   video_url: null,
   gallery: (details[name]?.gallery ?? []).map((id) => ({ url: img(id), path: null })),
   specs: (details[name]?.specs ?? []).map(([label, value]) => ({ label, value })),
-  colors: details[name]?.colors ?? [],
+  color_ids: (details[name]?.colors ?? []).map(colorId),
+  key_features: details[name]?.keyFeatures ?? [],
   is_available: inStock,
   is_featured,
   status: 'active',

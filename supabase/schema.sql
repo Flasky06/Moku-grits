@@ -2,12 +2,17 @@
 -- Moku Grits — Supabase database setup
 --
 -- How to use: Supabase dashboard → SQL Editor → New query → paste this whole
--- file → Run. Run it once on a new, empty project. Then do step 6 at the bottom.
+-- file → Run. Then do step 8 at the bottom.
+--
+-- ⚠ Step 0 DELETES the existing Moku Grits tables, their data (products,
+-- categories, brands, colours) and all team logins, then everything is created fresh.
+-- On a brand-new project step 0 simply does nothing.
 --
 -- It creates:
---   • categories (groups + subcategories, with the client's list) and products
+--   • categories (groups + subcategories), brands and colours, with starter lists
+--   • products, linked to a category, a brand and any number of colours
 --   • team accounts that sign in with a USERNAME and password. Two roles:
---       admin – everything, including creating team accounts and setting passwords
+--       admin – everything, including categories, brands, colours and team accounts
 --       staff – add and edit products
 --   • Row Level Security enforcing those roles
 --   • the public "product-images" storage bucket
@@ -16,6 +21,38 @@
 -- as "<username>@users.mokugrits.local". This address is internal only — no email is
 -- ever sent to it — and must match AUTH_EMAIL_DOMAIN in src/services/authService.js.
 -- =============================================================================
+
+
+-- -----------------------------------------------------------------------------
+-- 0. Reset: remove the previous setup (safe on a new project)
+-- Uploaded photos are kept in Storage → product-images; delete them there if wanted.
+-- -----------------------------------------------------------------------------
+
+drop table if exists public.product_colors cascade;
+drop table if exists public.products cascade;
+drop table if exists public.colors cascade;
+drop table if exists public.brands cascade;
+drop table if exists public.categories cascade;
+drop table if exists public.profiles cascade;
+
+drop function if exists public.set_updated_at() cascade;
+drop function if exists public.protect_own_profile() cascade;
+drop function if exists public.create_first_admin(text, text, text) cascade;
+drop function if exists public.delete_team_account(uuid) cascade;
+drop function if exists public.set_team_password(uuid, text) cascade;
+drop function if exists public.create_team_account(text, text, text, text) cascade;
+drop function if exists public.insert_team_account(text, text, text, text) cascade;
+drop function if exists public.username_to_email(text) cascade;
+drop function if exists public.is_team_member() cascade;
+drop function if exists public.is_admin() cascade;
+
+-- Team logins (their usernames would otherwise be "already taken").
+delete from auth.users where email like '%@users.mokugrits.local';
+
+drop policy if exists "Product images are public" on storage.objects;
+drop policy if exists "Team uploads product images" on storage.objects;
+drop policy if exists "Team updates product images" on storage.objects;
+drop policy if exists "Team deletes product images" on storage.objects;
 
 
 -- -----------------------------------------------------------------------------
@@ -189,7 +226,7 @@ grant execute on function public.create_team_account(text, text, text, text) to 
 grant execute on function public.set_team_password(uuid, text) to authenticated;
 grant execute on function public.delete_team_account(uuid) to authenticated;
 
--- First run only (step 6): create the first admin from the SQL Editor.
+-- First run only (step 8): create the first admin from the SQL Editor.
 -- Refuses once any admin exists. Not callable from the website.
 create function public.create_first_admin(p_username text, p_password text, p_full_name text default null)
 returns uuid
@@ -230,7 +267,7 @@ create trigger profiles_protect_own
 
 
 -- -----------------------------------------------------------------------------
--- 2. Catalogue: categories and products
+-- 2. Catalogue: categories, brands, colours and products
 -- -----------------------------------------------------------------------------
 
 -- Two levels: a group has parent_id null; a subcategory points at its group.
@@ -245,11 +282,33 @@ create table public.categories (
 
 create index categories_parent_id_idx on public.categories (parent_id);
 
+-- The brand list the product form picks from (Admin → Brands).
+create table public.brands (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null check (length(trim(name)) > 0),
+  slug        text not null unique,
+  created_at  timestamptz not null default now()
+);
+
+-- One spelling per brand: "Oraimo" and "oraimo" count as the same.
+create unique index brands_name_key on public.brands (lower(name));
+
+-- The colour list the product form picks from (Admin → Colours).
+create table public.colors (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null check (length(trim(name)) > 0),
+  slug        text not null unique,
+  created_at  timestamptz not null default now()
+);
+
+create unique index colors_name_key on public.colors (lower(name));
+
 create table public.products (
   id                uuid primary key default gen_random_uuid(),
   name              text not null check (length(trim(name)) > 0),
   slug              text not null unique,
-  brand             text not null check (length(trim(brand)) > 0),
+  -- A brand still used by products can't be deleted.
+  brand_id          uuid not null references public.brands (id) on delete restrict,
   description       text,
   price             numeric(12, 2) not null check (price >= 0),
   -- Optional "was" price for discounted items; leave null when not discounted.
@@ -261,8 +320,8 @@ create table public.products (
   gallery           jsonb not null default '[]'::jsonb check (jsonb_typeof(gallery) = 'array'),
   -- Specifications table: [{ "label": "Battery", "value": "50 hours" }, ...]
   specs             jsonb not null default '[]'::jsonb check (jsonb_typeof(specs) = 'array'),
-  -- Colour options the customer can pick, e.g. {Black, Blue}
-  colors            text[] not null default '{}',
+  -- Short points shown beside the price, e.g. {"Battery: Up to 18 hours"}
+  key_features      text[] not null default '{}',
   -- Optional link to a TikTok / YouTube / Instagram / Facebook video of the item.
   video_url         text check (video_url is null or video_url ~* '^https?://'),
   -- In stock / out of stock only: most stock is sourced on demand, not counted.
@@ -274,8 +333,19 @@ create table public.products (
 );
 
 create index products_category_id_idx on public.products (category_id);
+create index products_brand_id_idx on public.products (brand_id);
 create index products_status_idx on public.products (status);
-create index products_brand_idx on public.products (brand);
+
+-- A product can come in one or more colours; the customer picks one when ordering.
+-- Deleting a product or a colour removes the link only.
+create table public.product_colors (
+  product_id  uuid not null references public.products (id) on delete cascade,
+  color_id    uuid not null references public.colors (id) on delete cascade,
+  position    integer not null default 0,
+  primary key (product_id, color_id)
+);
+
+create index product_colors_color_id_idx on public.product_colors (color_id);
 
 create function public.set_updated_at()
 returns trigger
@@ -300,15 +370,18 @@ create trigger products_set_updated_at
 -- -----------------------------------------------------------------------------
 
 grant usage on schema public to anon, authenticated;
-grant select on public.categories, public.products to anon, authenticated;
-grant insert, update, delete on public.categories, public.products to authenticated;
+grant select on public.categories, public.brands, public.colors, public.products, public.product_colors to anon, authenticated;
+grant insert, update, delete on public.categories, public.brands, public.colors, public.products, public.product_colors to authenticated;
 grant select, update on public.profiles to authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
 grant execute on function public.is_team_member() to anon, authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.categories enable row level security;
+alter table public.brands enable row level security;
+alter table public.colors enable row level security;
 alter table public.products enable row level security;
+alter table public.product_colors enable row level security;
 
 -- profiles: members see their own row; admins see and edit everyone.
 -- Accounts are created and deleted only through the functions above.
@@ -330,6 +403,28 @@ create policy "Categories are public"
 
 create policy "Admins manage categories"
   on public.categories for all
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- brands: everyone reads; admins write.
+create policy "Brands are public"
+  on public.brands for select
+  using (true);
+
+create policy "Admins manage brands"
+  on public.brands for all
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- colors: everyone reads; admins write.
+create policy "Colours are public"
+  on public.colors for select
+  using (true);
+
+create policy "Admins manage colours"
+  on public.colors for all
   to authenticated
   using (public.is_admin())
   with check (public.is_admin());
@@ -356,6 +451,20 @@ create policy "Admins delete products"
   to authenticated
   using (public.is_admin());
 
+-- product colours: visible with their product; the team sets them when saving a product.
+create policy "Product colours follow their product"
+  on public.product_colors for select
+  using (exists (
+    select 1 from public.products p
+    where p.id = product_id and (p.status = 'active' or public.is_team_member())
+  ));
+
+create policy "Team sets product colours"
+  on public.product_colors for all
+  to authenticated
+  using (public.is_team_member())
+  with check (public.is_team_member());
+
 
 -- -----------------------------------------------------------------------------
 -- 4. Storage: product images (public read, team upload)
@@ -363,7 +472,8 @@ create policy "Admins delete products"
 -- -----------------------------------------------------------------------------
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('product-images', 'product-images', true, 10485760, array['image/jpeg', 'image/png', 'image/webp']);
+values ('product-images', 'product-images', true, 10485760, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
 
 create policy "Product images are public"
   on storage.objects for select
@@ -450,7 +560,36 @@ join public.categories g on g.slug = s.group_slug;
 
 
 -- -----------------------------------------------------------------------------
--- 6. First admin — EDIT, then run this once (after everything above)
+-- 6. The client's brands. Add, rename or remove them later in Admin → Brands.
+-- -----------------------------------------------------------------------------
+
+insert into public.brands (name, slug)
+values
+  ('Aldeepo', 'aldeepo'),     ('Amaya', 'amaya'),         ('Anker', 'anker'),
+  ('Apple', 'apple'),         ('BOYA', 'boya'),           ('Google', 'google'),
+  ('Havit', 'havit'),         ('Infinix', 'infinix'),     ('JBL', 'jbl'),
+  ('Logitech', 'logitech'),   ('Oppo', 'oppo'),           ('Oraimo', 'oraimo'),
+  ('Redragon', 'redragon'),   ('Samsung', 'samsung'),     ('Sinny', 'sinny'),
+  ('Sony', 'sony'),           ('Soundcore', 'soundcore'), ('Tecno', 'tecno'),
+  ('Tenda', 'tenda'),         ('UGREEN', 'ugreen'),       ('Vivo', 'vivo'),
+  ('Xiaomi', 'xiaomi');
+
+
+-- -----------------------------------------------------------------------------
+-- 7. Starter colours. Add, rename or remove them later in Admin → Colours.
+-- -----------------------------------------------------------------------------
+
+insert into public.colors (name, slug)
+values
+  ('Black', 'black'),   ('White', 'white'),         ('Silver', 'silver'),   ('Grey', 'grey'),
+  ('Space Grey', 'space-grey'), ('Gold', 'gold'),   ('Rose Gold', 'rose-gold'), ('Blue', 'blue'),
+  ('Navy', 'navy'),     ('Green', 'green'),         ('Red', 'red'),         ('Pink', 'pink'),
+  ('Purple', 'purple'), ('Yellow', 'yellow'),       ('Orange', 'orange'),   ('Brown', 'brown'),
+  ('Teal', 'teal'),     ('Midnight', 'midnight'),   ('Starlight', 'starlight'), ('Titanium', 'titanium');
+
+
+-- -----------------------------------------------------------------------------
+-- 8. First admin — EDIT, then run this once (after everything above)
 -- -----------------------------------------------------------------------------
 -- Replace the username and password with your own (password: 8+ characters), remove
 -- the leading "-- ", and run just this line. Then sign in at /admin/login.

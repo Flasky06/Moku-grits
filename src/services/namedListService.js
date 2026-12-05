@@ -1,0 +1,82 @@
+import { supabase } from '@/lib/supabase'
+import { mockStore } from '@/data/mockStore'
+import { uniqueSlug } from '@/utils/slug'
+
+// Brands and colours are both simple A–Z name lists managed in the admin. This builds
+// the read/add/rename/delete functions for one such list.
+//   table:   Supabase table, also the mockStore key ('brands' / 'colors')
+//   inUse:   demo mode only — error message if the item can't be deleted, else null
+//   onDelete: demo mode only — tidy products after deleting
+export function namedListService({ table, setter, inUse = () => null, onDelete = () => {} }) {
+  const byName = (a, b) => a.name.localeCompare(b.name)
+  let cached = null // one shared request per page; any change clears it
+
+  async function load() {
+    if (!supabase) return [...mockStore[table]].sort(byName)
+    const { data, error } = await supabase.from(table).select('*').order('name')
+    if (error) throw error
+    return data
+  }
+
+  function getAll() {
+    if (!cached) {
+      cached = load().catch((error) => {
+        cached = null // let the next caller retry
+        throw error
+      })
+    }
+    return cached
+  }
+
+  // "Oraimo" and "oraimo " are the same (the database enforces this too).
+  async function prepare(name, exceptId) {
+    const all = (await getAll()).filter((x) => x.id !== exceptId)
+    const key = name.trim().toLowerCase()
+    if (all.some((x) => x.name.trim().toLowerCase() === key)) throw new Error(`“${name.trim()}” already exists.`)
+    return { name: name.trim(), slug: uniqueSlug(name, all.map((x) => x.slug)) }
+  }
+
+  async function create(name) {
+    const values = await prepare(name)
+    if (!supabase) {
+      const item = { ...values, id: crypto.randomUUID(), created_at: new Date().toISOString() }
+      mockStore[setter]([...mockStore[table], item])
+      cached = null
+      return item
+    }
+    const { data, error } = await supabase.from(table).insert(values).select().single()
+    if (error) throw error
+    cached = null
+    return data
+  }
+
+  // Products link by id, so they show the new name straight away.
+  async function rename(id, name) {
+    const values = await prepare(name, id)
+    if (!supabase) {
+      mockStore[setter](mockStore[table].map((x) => (x.id === id ? { ...x, ...values } : x)))
+      cached = null
+      return
+    }
+    const { error } = await supabase.from(table).update(values).eq('id', id)
+    if (error) throw error
+    cached = null
+  }
+
+  async function remove(id) {
+    if (!supabase) {
+      const problem = inUse(id)
+      if (problem) throw new Error(problem)
+      mockStore[setter](mockStore[table].filter((x) => x.id !== id))
+      onDelete(id)
+      cached = null
+      return
+    }
+    const { error } = await supabase.from(table).delete().eq('id', id)
+    if (error?.code === '23503') throw new Error('Move its products to another brand first.')
+    if (error) throw error
+    cached = null
+  }
+
+  return { getAll, create, rename, remove }
+}

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronRight, PackageX } from 'lucide-react'
+import { Check, ChevronRight, PackageX } from 'lucide-react'
 import PriceTag from '@/components/product/PriceTag'
 import ProductActions from '@/components/product/ProductActions'
 import ProductGrid from '@/components/product/ProductGrid'
@@ -68,6 +68,7 @@ function ProductDetailPage({ slug }) {
   const chosenColor = color ?? colors[0] ?? ''
   const photos = [product.image_url, ...(product.gallery ?? []).map((g) => g.url)].filter(Boolean)
   const specs = product.specs ?? []
+  const keyFeatures = product.key_features ?? []
   const primaryLink = inStock ? orderLink(product, chosenColor) : enquiryLink(product)
   const primaryLabel = inStock ? 'Order on WhatsApp' : 'Ask when it’s back'
 
@@ -115,6 +116,16 @@ function ProductDetailPage({ slug }) {
             </div>
 
             <StockStatus product={product} className="mt-4" />
+            {keyFeatures.length > 0 && (
+              <ul className="mt-5 space-y-1.5 text-sm text-ink-muted">
+                {keyFeatures.map((feature) => (
+                  <li key={feature} className="flex gap-2">
+                    <Check className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+                    <span>{featureText(feature)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             <ProductVideo url={product.video_url} title={product.name} className="mt-4" />
 
             <div className="mt-7 space-y-4 rounded-2xl border border-border p-4 sm:p-5">
@@ -220,6 +231,18 @@ function ProductDetailPage({ slug }) {
           </a>
         </div>
       </div>
+    </>
+  )
+}
+
+// "Battery: Up to 18 hours" → bold label, normal text. Lines without a colon stay plain.
+function featureText(feature) {
+  const i = feature.indexOf(':')
+  if (i <= 0 || i > 40) return feature
+  return (
+    <>
+      <strong className="font-semibold text-ink">{feature.slice(0, i + 1)}</strong>
+      {feature.slice(i + 1)}
     </>
   )
 }

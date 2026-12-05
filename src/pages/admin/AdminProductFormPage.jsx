@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ExternalLink, PackageX, Plus, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Bold, Check, ExternalLink, Eye, Heading, List, PackageX, Pencil, Plus, Trash2 } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import { Field, PrefixInput, Select, TextArea, TextInput, Toggle } from '@/components/admin/FormControls'
 import ImageUploader, { GalleryUploader } from '@/components/admin/ImageUploader'
@@ -9,11 +9,11 @@ import Spinner from '@/components/admin/Spinner'
 import CategoryOptions from '@/components/ui/CategoryOptions'
 import EmptyState from '@/components/ui/EmptyState'
 import { env } from '@/config/env'
-import { useAllProducts, useCategories, useProductById } from '@/hooks/useCatalogue'
-import { brandList } from '@/utils/catalogue'
+import { useAuth } from '@/context/AuthContext'
+import { useBrands, useCategories, useColors, useProductById } from '@/hooks/useCatalogue'
 import { createProduct, updateProduct } from '@/services/productService'
 import { deleteProductImage } from '@/services/storageService'
-import { MAX_GALLERY_PHOTOS, cleanColors, emptyProductForm, formToProduct, productToForm, validateProductForm } from '@/utils/productForm'
+import { MAX_GALLERY_PHOTOS, MAX_KEY_FEATURES, emptyProductForm, formToProduct, productToForm, validateProductForm } from '@/utils/productForm'
 import { slugify } from '@/utils/slug'
 import { parseVideo } from '@/utils/video'
 
@@ -25,36 +25,115 @@ function videoHint(value) {
   return `${video.label} link — customers will open it on ${video.platform === 'other' ? 'that site' : video.label}.`
 }
 
-// Description with light formatting and a preview of how customers will see it.
+// Description editor: a toolbar formats the selected text (bold, heading, bullets) with the
+// same light syntax the product page renders, so no raw HTML is ever stored.
 function DescriptionField({ value, onChange }) {
   const [preview, setPreview] = useState(false)
+  const ref = useRef(null)
+
+  // Replace the selection (or the whole selected lines) and keep the cursor in place.
+  function apply(format) {
+    const el = ref.current
+    if (!el) return
+    let { selectionStart: from, selectionEnd: to } = el
+
+    let insert
+    if (format === 'bold') {
+      const text = value.slice(from, to) || 'bold text'
+      insert = `**${text}**`
+    } else {
+      // Line formats work on every line the selection touches.
+      from = value.lastIndexOf('\n', from - 1) + 1
+      const lineEnd = value.indexOf('\n', to)
+      to = lineEnd === -1 ? value.length : lineEnd
+      const lines = value.slice(from, to).split('\n')
+      const mark = format === 'heading' ? '## ' : '- '
+      const allMarked = lines.every((l) => l.startsWith(mark))
+      insert = lines.map((l) => (allMarked ? l.slice(mark.length) : mark + l.replace(/^(## |- )/, ''))).join('\n')
+    }
+
+    onChange(value.slice(0, from) + insert + value.slice(to))
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(from, from + insert.length)
+    })
+  }
+
+  // Enter on a bullet line starts the next bullet; Enter on an empty bullet ends the list.
+  function handleKeyDown(e) {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+    const el = e.currentTarget
+    const { selectionStart: at, selectionEnd } = el
+    if (at !== selectionEnd) return
+    const lineStart = value.lastIndexOf('\n', at - 1) + 1
+    const line = value.slice(lineStart, at)
+    const bullet = line.match(/^\s*([-*•])\s+/)
+    if (!bullet) return
+
+    e.preventDefault()
+    if (!line.slice(bullet[0].length).trim()) {
+      // Empty bullet: remove its marker and leave the list.
+      onChange(value.slice(0, lineStart) + value.slice(at))
+      requestAnimationFrame(() => el.setSelectionRange(lineStart, lineStart))
+      return
+    }
+    const insert = '\n- '
+    onChange(value.slice(0, at) + insert + value.slice(at))
+    requestAnimationFrame(() => el.setSelectionRange(at + insert.length, at + insert.length))
+  }
+
+  const tools = [
+    { format: 'bold', icon: Bold, label: 'Bold' },
+    { format: 'heading', icon: Heading, label: 'Heading' },
+    { format: 'list', icon: List, label: 'Bullet list' },
+  ]
 
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between">
-        <label htmlFor="description" className="text-[13px] font-medium text-ink-muted">
-          Description
-        </label>
-        <button type="button" onClick={() => setPreview((p) => !p)} className="text-xs font-semibold text-brand hover:underline">
-          {preview ? 'Edit' : 'Preview'}
-        </button>
-      </div>
-      {preview ? (
-        <div className="min-h-20 rounded-lg border border-border bg-surface-muted p-3 text-sm">
-          {value.trim() ? <FormattedText text={value} /> : <p className="text-ink-subtle">Nothing to preview yet.</p>}
+      <label htmlFor="description" className="mb-1 block text-[13px] font-medium text-ink-muted">
+        Description
+      </label>
+      <div className="overflow-hidden rounded-lg border border-border-strong focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
+        <div className="flex items-center gap-0.5 border-b border-border bg-surface-muted px-1.5 py-1">
+          {tools.map(({ format, icon: Icon, label }) => (
+            <button
+              key={format}
+              type="button"
+              onClick={() => apply(format)}
+              disabled={preview}
+              title={label}
+              aria-label={label}
+              className="flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-raised hover:text-ink disabled:opacity-40"
+            >
+              <Icon className="size-4" />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setPreview((p) => !p)}
+            className="ml-auto flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold text-brand hover:bg-surface-raised"
+          >
+            {preview ? <Pencil className="size-3.5" /> : <Eye className="size-3.5" />}
+            {preview ? 'Edit' : 'Preview'}
+          </button>
         </div>
-      ) : (
-        <TextArea
-          id="description"
-          rows={5}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={'What it is and who it’s for.\n\n## Key features\n- Up to 50 hours of battery\n- **Noise cancelling** for calm commutes'}
-        />
-      )}
-      <p className="mt-1 text-xs text-ink-subtle">
-        Optional formatting: <code>## Heading</code>, <code>- bullet point</code>, <code>**bold**</code>. Put key features as bullets.
-      </p>
+        {preview ? (
+          <div className="min-h-32 bg-surface p-3 text-sm">
+            {value.trim() ? <FormattedText text={value} /> : <p className="text-ink-subtle">Nothing to preview yet.</p>}
+          </div>
+        ) : (
+          <textarea
+            ref={ref}
+            id="description"
+            rows={6}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="What it is, who it’s for and what’s in the box. Select text and use the buttons above to format it."
+            className="block min-h-32 w-full resize-y bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
+          />
+        )}
+      </div>
     </div>
   )
 }
@@ -88,49 +167,45 @@ function SpecsEditor({ specs, onChange, error }) {
   )
 }
 
-// Colour chips: type a colour and press Enter (or comma) to add it.
-function ColorsInput({ colors, onChange }) {
-  const [draft, setDraft] = useState('')
-
-  function add() {
-    const next = cleanColors([...colors, ...draft.split(',')])
-    onChange(next)
-    setDraft('')
-  }
+// Tick the colours this product comes in (from Admin → Colours), in the order picked.
+function ColorPicker({ colors, selected, onChange, isAdmin }) {
+  const toggle = (id) => onChange(selected.includes(id) ? selected.filter((c) => c !== id) : [...selected, id])
 
   return (
     <div>
-      {colors.length > 0 && (
-        <ul className="mb-2 flex flex-wrap gap-1.5">
-          {colors.map((color) => (
-            <li key={color} className="inline-flex items-center gap-1 rounded-full bg-surface-raised py-1 pr-1 pl-3 text-xs font-medium">
-              {color}
+      {colors.length === 0 ? (
+        <p className="text-xs text-ink-subtle">No colours yet.</p>
+      ) : (
+        <div className="flex flex-wrap gap-1.5">
+          {colors.map((c) => {
+            const on = selected.includes(c.id)
+            return (
               <button
+                key={c.id}
                 type="button"
-                onClick={() => onChange(colors.filter((c) => c !== color))}
-                aria-label={`Remove ${color}`}
-                className="flex size-5 items-center justify-center rounded-full hover:bg-border-strong"
+                onClick={() => toggle(c.id)}
+                aria-pressed={on}
+                className={`inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-medium transition ${
+                  on ? 'border-brand bg-brand-soft text-brand' : 'border-border-strong text-ink-muted hover:border-ink-subtle'
+                }`}
               >
-                <X className="size-3" />
+                {on && <Check className="size-3.5" aria-hidden="true" />}
+                {c.name}
               </button>
-            </li>
-          ))}
-        </ul>
+            )
+          })}
+        </div>
       )}
-      <TextInput
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ',') {
-            e.preventDefault()
-            add()
-          }
-        }}
-        onBlur={() => draft.trim() && add()}
-        placeholder="Type a colour, press Enter"
-        aria-label="Add a colour"
-      />
-      <p className="mt-1 text-xs text-ink-subtle">Optional. Customers pick one and it’s added to their WhatsApp order.</p>
+      <p className="mt-2 text-xs text-ink-subtle">
+        Optional. Tick one or more; customers pick one and it’s added to their WhatsApp order.{' '}
+        {isAdmin ? (
+          <Link to="/admin/colors" className="text-brand hover:underline">
+            Add or rename colours
+          </Link>
+        ) : (
+          'Missing a colour? Ask an admin to add it.'
+        )}
+      </p>
     </div>
   )
 }
@@ -175,8 +250,9 @@ export default function AdminProductFormRoute() {
 function ProductForm({ product }) {
   const navigate = useNavigate()
   const { categories } = useCategories()
-  const { products: allProducts } = useAllProducts()
-  const brands = brandList(allProducts)
+  const { brands } = useBrands()
+  const { colors } = useColors()
+  const { role } = useAuth()
   const [form, setForm] = useState(() => (product ? productToForm(product) : emptyProductForm))
   const [slugTouched, setSlugTouched] = useState(Boolean(product))
   const [errors, setErrors] = useState({})
@@ -268,6 +344,19 @@ function ProductForm({ product }) {
                 />
               </Field>
             </div>
+            <Field
+              label={`Key features (optional, up to ${MAX_KEY_FEATURES})`}
+              htmlFor="key-features"
+              error={errors.key_features}
+              hint="One per line. Shown beside the price. Text before a colon shows in bold."
+            >
+              <TextArea
+                id="key-features"
+                rows={4}
+                {...bind('key_features')}
+                placeholder={'Battery: Up to 18 hours\nDisplay: 13.6" Liquid Retina\nApple M2 chip'}
+              />
+            </Field>
             <DescriptionField value={form.description} onChange={set('description')} />
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Category" htmlFor="category">
@@ -276,13 +365,28 @@ function ProductForm({ product }) {
                   <CategoryOptions categories={categories} />
                 </Select>
               </Field>
-              <Field label="Brand" htmlFor="brand" error={errors.brand}>
-                <TextInput id="brand" list="brand-options" autoComplete="off" placeholder="e.g. Samsung" {...bind('brand')} />
-                <datalist id="brand-options">
+              <Field
+                label="Brand"
+                htmlFor="brand"
+                error={errors.brand_id}
+                hint={
+                  role === 'admin' ? (
+                    <Link to="/admin/brands" className="text-brand hover:underline">
+                      Add or rename brands
+                    </Link>
+                  ) : (
+                    'Missing a brand? Ask an admin to add it.'
+                  )
+                }
+              >
+                <Select id="brand" {...bind('brand_id')}>
+                  <option value="">Choose a brand</option>
                   {brands.map((b) => (
-                    <option key={b.name} value={b.name} />
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
                   ))}
-                </datalist>
+                </Select>
               </Field>
             </div>
           </Section>
@@ -316,7 +420,7 @@ function ProductForm({ product }) {
           </Section>
 
           <Section title="Colours">
-            <ColorsInput colors={form.colors} onChange={set('colors')} />
+            <ColorPicker colors={colors} selected={form.color_ids} onChange={set('color_ids')} isAdmin={role === 'admin'} />
           </Section>
 
           <Section title="Media">

@@ -5,12 +5,15 @@ import { isInStock } from '@/utils/inventory'
 import { uniqueSlug } from '@/utils/slug'
 
 const TABLE = 'products'
+// Every read includes the brand name (products.brand_id → brands) and the colours
+// (product_colors → colors).
+const SELECT = '*, brand_ref:brands(name), color_refs:product_colors(position, color:colors(id, name))'
 
 // Columns an admin may write. Anything else in a payload is ignored.
 const EDITABLE_FIELDS = [
   'name',
   'slug',
-  'brand',
+  'brand_id',
   'description',
   'price',
   'compare_at_price',
@@ -19,7 +22,7 @@ const EDITABLE_FIELDS = [
   'image_path',
   'gallery',
   'specs',
-  'colors',
+  'key_features',
   'video_url',
   'is_available',
   'is_featured',
@@ -52,16 +55,42 @@ const sorters = {
 // Out-of-stock items always sink below available ones, whatever the sort.
 const withStockFirst = (sort) => (a, b) => Number(isInStock(b)) - Number(isInStock(a)) || sort(a, b)
 
-// Postgres numeric can arrive as strings; normalise once here.
+// Postgres numeric can arrive as strings; normalise once here. `brand` and `colors` are
+// names, so the shop, filters and WhatsApp messages don't need to know about the links.
 function normalize(p) {
+  const { brand_ref, color_refs, ...rest } = p
+  const linked = color_refs ? [...color_refs].sort((a, b) => a.position - b.position).map((r) => r.color).filter(Boolean) : null
   return {
-    ...p,
+    ...rest,
+    brand: brand_ref?.name ?? rest.brand ?? '',
     price: Number(p.price),
     compare_at_price: p.compare_at_price == null ? null : Number(p.compare_at_price),
     gallery: Array.isArray(p.gallery) ? p.gallery : [],
     specs: Array.isArray(p.specs) ? p.specs : [],
-    colors: Array.isArray(p.colors) ? p.colors : [],
+    colors: linked ? linked.map((c) => c.name) : (rest.colors ?? []),
+    color_ids: linked ? linked.map((c) => c.id) : (rest.color_ids ?? []),
+    key_features: Array.isArray(p.key_features) ? p.key_features : [],
   }
+}
+
+// Demo mode: attach brand and colour names, as the database joins do.
+function demoProducts() {
+  const brands = Object.fromEntries(mockStore.brands.map((b) => [b.id, b.name]))
+  const colors = Object.fromEntries(mockStore.colors.map((c) => [c.id, c.name]))
+  return mockStore.products.map((p) => {
+    const color_ids = (p.color_ids ?? []).filter((id) => colors[id])
+    return normalize({ ...p, brand: brands[p.brand_id] ?? '', color_ids, colors: color_ids.map((id) => colors[id]) })
+  })
+}
+
+// Replaces a product's colours with `colorIds`, keeping their order.
+async function saveColors(productId, colorIds) {
+  const { error } = await supabase.from('product_colors').delete().eq('product_id', productId)
+  if (error) throw error
+  if (!colorIds.length) return
+  const rows = colorIds.map((color_id, position) => ({ product_id: productId, color_id, position }))
+  const { error: insertError } = await supabase.from('product_colors').insert(rows)
+  if (insertError) throw insertError
 }
 
 function pickEditable(input) {
@@ -94,7 +123,7 @@ export async function getProducts(filters = {}) {
   const sort = withStockFirst(sorters[filters.sort] ?? sorters.featured)
 
   if (!supabase) {
-    const list = mockStore.products.filter(
+    const list = demoProducts().filter(
       (p) =>
         isPublic(p) &&
         (!filters.categoryIds?.length || filters.categoryIds.includes(p.category_id)) &&
@@ -104,12 +133,16 @@ export async function getProducts(filters = {}) {
     return rankByName(list.sort(sort), term)
   }
 
-  let query = supabase.from(TABLE).select('*').eq('status', 'active')
+  let query = supabase.from(TABLE).select(SELECT).eq('status', 'active')
   if (filters.categoryIds?.length) query = query.in('category_id', filters.categoryIds)
   if (filters.featured) query = query.eq('is_featured', true)
   if (term) {
     const pattern = `%${term.replace(/[%_,()]/g, '')}%`
-    query = query.or(`name.ilike.${pattern},brand.ilike.${pattern},description.ilike.${pattern}`)
+    // Brand names live in their own table: find matching brands first.
+    const { data: brandHits, error: brandError } = await supabase.from('brands').select('id').ilike('name', pattern)
+    if (brandError) throw brandError
+    const byBrand = brandHits.length ? `,brand_id.in.(${brandHits.map((b) => b.id).join(',')})` : ''
+    query = query.or(`name.ilike.${pattern},description.ilike.${pattern}${byBrand}`)
   }
 
   const { data, error } = await query
@@ -118,9 +151,9 @@ export async function getProducts(filters = {}) {
 }
 
 export async function getProductBySlug(slug) {
-  if (!supabase) return mockStore.products.find((p) => p.slug === slug && isPublic(p)) ?? null
+  if (!supabase) return demoProducts().find((p) => p.slug === slug && isPublic(p)) ?? null
 
-  const { data, error } = await supabase.from(TABLE).select('*').eq('slug', slug).eq('status', 'active').maybeSingle()
+  const { data, error } = await supabase.from(TABLE).select(SELECT).eq('slug', slug).eq('status', 'active').maybeSingle()
   if (error) throw error
   return data && normalize(data)
 }
@@ -128,17 +161,17 @@ export async function getProductBySlug(slug) {
 /* ---------- Admin (all products; writes protected by RLS) ---------- */
 
 export async function getAllProducts() {
-  if (!supabase) return [...mockStore.products].sort(sorters.newest)
+  if (!supabase) return demoProducts().sort(sorters.newest)
 
-  const { data, error } = await supabase.from(TABLE).select('*').order('created_at', { ascending: false })
+  const { data, error } = await supabase.from(TABLE).select(SELECT).order('created_at', { ascending: false })
   if (error) throw error
   return data.map(normalize)
 }
 
 export async function getProductById(id) {
-  if (!supabase) return mockStore.products.find((p) => p.id === id) ?? null
+  if (!supabase) return demoProducts().find((p) => p.id === id) ?? null
 
-  const { data, error } = await supabase.from(TABLE).select('*').eq('id', id).maybeSingle()
+  const { data, error } = await supabase.from(TABLE).select(SELECT).eq('id', id).maybeSingle()
   if (error) throw error
   return data && normalize(data)
 }
@@ -159,14 +192,15 @@ export async function createProduct(input) {
 
   if (!supabase) {
     const now = new Date().toISOString()
-    const product = { image_url: null, image_path: null, ...values, id: crypto.randomUUID(), created_at: now, updated_at: now }
+    const product = { image_url: null, image_path: null, ...values, color_ids: input.color_ids ?? [], id: crypto.randomUUID(), created_at: now, updated_at: now }
     mockStore.setProducts([product, ...mockStore.products])
-    return product
+    return demoProducts().find((p) => p.id === product.id)
   }
 
-  const { data, error } = await supabase.from(TABLE).insert(values).select().single()
+  const { data, error } = await supabase.from(TABLE).insert(values).select('id').single()
   if (error) throw error
-  return normalize(data)
+  await saveColors(data.id, input.color_ids ?? [])
+  return getProductById(data.id)
 }
 
 export async function updateProduct(id, input) {
@@ -178,15 +212,20 @@ export async function updateProduct(id, input) {
   if (!supabase) {
     let updated = null
     mockStore.setProducts(
-      mockStore.products.map((p) => (p.id === id ? (updated = { ...p, ...values, updated_at: new Date().toISOString() }) : p)),
+      mockStore.products.map((p) =>
+        p.id === id
+          ? (updated = { ...p, ...values, ...('color_ids' in input && { color_ids: input.color_ids }), updated_at: new Date().toISOString() })
+          : p,
+      ),
     )
     if (!updated) throw new Error('Product not found')
-    return updated
+    return demoProducts().find((p) => p.id === id)
   }
 
-  const { data, error } = await supabase.from(TABLE).update(values).eq('id', id).select().single()
+  const { error } = await supabase.from(TABLE).update(values).eq('id', id)
   if (error) throw error
-  return normalize(data)
+  if ('color_ids' in input) await saveColors(id, input.color_ids)
+  return getProductById(id)
 }
 
 export async function deleteProduct(product) {

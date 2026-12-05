@@ -1,10 +1,22 @@
 import { useAsync } from '@/hooks/useAsync'
+import { getBrands } from '@/services/brandService'
 import { getCategories } from '@/services/categoryService'
+import { getColors } from '@/services/colorService'
 import { getAllProducts, getProductById, getProductBySlug, getProducts } from '@/services/productService'
 
 export function useCategories() {
   const { data, ...rest } = useAsync(getCategories, [])
   return { categories: data ?? [], ...rest }
+}
+
+export function useBrands() {
+  const { data, ...rest } = useAsync(getBrands, [])
+  return { brands: data ?? [], ...rest }
+}
+
+export function useColors() {
+  const { data, ...rest } = useAsync(getColors, [])
+  return { colors: data ?? [], ...rest }
 }
 
 // `enabled: false` skips the request (e.g. suggestions while the box is closed).
