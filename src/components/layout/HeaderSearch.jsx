@@ -4,7 +4,7 @@ import { ArrowRight, Search, X } from 'lucide-react'
 import ProductImage from '@/components/product/ProductImage'
 import { useCategories, useProducts } from '@/hooks/useCatalogue'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { flattenTree, withDescendants } from '@/utils/categories'
+import { buildCategoryTree, withDescendants } from '@/utils/categories'
 import { formatPrice } from '@/utils/format'
 
 const MAX_SUGGESTIONS = 6
@@ -24,9 +24,9 @@ export default function HeaderSearch({ className = '' }) {
 
   const { categories } = useCategories()
   const category = categories.find((c) => c.slug === categorySlug)
-  // Only the groups are listed (a group searches all its subcategories). When a subcategory
-  // is picked from the menu, it's listed too so the box shows the current filter.
-  const scopeOptions = flattenTree(categories).filter((c) => !c.depth || c.id === category?.id)
+  // Each group is a heading with "All <group>" (searches all its subcategories) and then
+  // its subcategories.
+  const tree = buildCategoryTree(categories)
   const term = useDebouncedValue(query.trim())
   const showSuggestions = open && !onShop && term.length >= 2
   const { products } = useProducts({ search: term, categoryIds: withDescendants(categories, category?.id), enabled: showSuggestions })
@@ -98,13 +98,18 @@ export default function HeaderSearch({ className = '' }) {
           <select
             value={categorySlug}
             onChange={(e) => handleCategoryChange(e.target.value)}
-            className="h-full max-w-40 cursor-pointer appearance-none bg-transparent pr-7 pl-3.5 text-sm font-medium text-ink-muted focus:outline-none"
+            className="h-full w-44 cursor-pointer truncate xl:w-56 appearance-none bg-transparent pr-7 pl-3.5 text-sm font-medium text-ink-muted focus:outline-none"
           >
             <option value="">All categories</option>
-            {scopeOptions.map((c) => (
-              <option key={c.id} value={c.slug}>
-                {c.depth ? `   ${c.name}` : c.name}
-              </option>
+            {tree.map((group) => (
+              <optgroup key={group.id} label={group.name}>
+                <option value={group.slug}>All {group.name}</option>
+                {group.children.map((c) => (
+                  <option key={c.id} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
           <svg className="pointer-events-none absolute top-1/2 right-2.5 size-3 -translate-y-1/2 text-ink-subtle" viewBox="0 0 12 12" fill="none" aria-hidden="true">
