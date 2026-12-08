@@ -13,7 +13,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useBrands, useCategories, useColors, useProductById } from '@/hooks/useCatalogue'
 import { createProduct, updateProduct } from '@/services/productService'
 import { deleteProductImage } from '@/services/storageService'
-import { MAX_GALLERY_PHOTOS, MAX_KEY_FEATURES, emptyProductForm, formToProduct, productToForm, validateProductForm } from '@/utils/productForm'
+import { MAX_BOX_ITEMS, MAX_GALLERY_PHOTOS, MAX_KEY_FEATURES, emptyProductForm, formToProduct, productToForm, validateProductForm } from '@/utils/productForm'
 import { slugify } from '@/utils/slug'
 import { parseVideo } from '@/utils/video'
 
@@ -167,12 +167,12 @@ function SpecsEditor({ specs, onChange, error }) {
   )
 }
 
-// One box per key feature. Enter adds the next box, Backspace in an empty box removes it,
-// and pasting several lines splits them into separate boxes.
-function KeyFeaturesEditor({ features, onChange, error }) {
+// One box per item (key features, what's in the box). Enter adds the next box, Backspace
+// in an empty box removes it, and pasting several lines splits them into separate boxes.
+function ListEditor({ items: features, onChange, error, max, noun, placeholder }) {
   const inputs = useRef([])
   const focusIndex = useRef(null)
-  const full = features.length >= MAX_KEY_FEATURES
+  const full = features.length >= max
 
   useEffect(() => {
     if (focusIndex.current == null) return
@@ -203,7 +203,7 @@ function KeyFeaturesEditor({ features, onChange, error }) {
     const lines = e.clipboardData.getData('text').split(/\r?\n/).map((l) => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean)
     if (lines.length < 2) return
     e.preventDefault()
-    const room = MAX_KEY_FEATURES - features.length + 1
+    const room = max - features.length + 1
     const added = lines.slice(0, Math.max(1, room))
     focusIndex.current = i + added.length - 1
     replace(i, 1, ...added)
@@ -221,13 +221,13 @@ function KeyFeaturesEditor({ features, onChange, error }) {
             onChange={(e) => replace(i, 1, e.target.value)}
             onKeyDown={(e) => handleKeyDown(e, i)}
             onPaste={(e) => handlePaste(e, i)}
-            placeholder={i === 0 ? 'e.g. Battery: Up to 18 hours' : 'Another feature'}
-            aria-label={`Key feature ${i + 1}`}
+            placeholder={i === 0 ? placeholder : `Another ${noun}`}
+            aria-label={`${noun} ${i + 1}`}
           />
           <button
             type="button"
             onClick={() => replace(i, 1)}
-            aria-label={`Remove key feature ${i + 1}`}
+            aria-label={`Remove ${noun} ${i + 1}`}
             className="flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-raised hover:text-danger"
           >
             <Trash2 className="size-4" />
@@ -246,10 +246,10 @@ function KeyFeaturesEditor({ features, onChange, error }) {
             onChange([...features, ''])
           }}
         >
-          Add feature
+          Add {noun}
         </Button>
         <span className={`text-xs ${full ? 'font-medium text-ink' : 'text-ink-subtle'}`}>
-          {filled} of {MAX_KEY_FEATURES}
+          {filled} of {max}
         </span>
       </div>
     </div>
@@ -437,7 +437,14 @@ function ProductForm({ product }) {
               label="Key features (optional)"
               hint="Shown beside the price. Text before a colon shows in bold. Press Enter for the next one."
             >
-              <KeyFeaturesEditor features={form.key_features} onChange={set('key_features')} error={errors.key_features} />
+              <ListEditor
+                items={form.key_features}
+                onChange={set('key_features')}
+                error={errors.key_features}
+                max={MAX_KEY_FEATURES}
+                noun="feature"
+                placeholder="e.g. Battery: Up to 18 hours"
+              />
             </Field>
             <DescriptionField value={form.description} onChange={set('description')} />
             <div className="grid gap-3 sm:grid-cols-2">
@@ -485,7 +492,46 @@ function ProductForm({ product }) {
           </Section>
 
           <Section title="Specifications">
+            <Field label="Main material (optional)" htmlFor="material">
+              <TextInput id="material" placeholder="e.g. Aluminium and ABS plastic" {...bind('material')} />
+            </Field>
             <SpecsEditor specs={form.specs} onChange={set('specs')} error={errors.specs} />
+          </Section>
+
+          <Section title="What’s in the box">
+            <ListEditor
+              items={form.in_the_box}
+              onChange={set('in_the_box')}
+              error={errors.in_the_box}
+              max={MAX_BOX_ITEMS}
+              noun="item"
+              placeholder="e.g. Charging cable"
+            />
+          </Section>
+
+          <Section title="Warranty">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Type (optional)" htmlFor="warranty-type">
+                <TextInput id="warranty-type" list="warranty-types" placeholder="e.g. Manufacturer warranty" {...bind('warranty_type')} />
+                <datalist id="warranty-types">
+                  <option value="Manufacturer warranty" />
+                  <option value="Shop warranty" />
+                  <option value="Replacement warranty" />
+                </datalist>
+              </Field>
+              <Field label="Duration (optional)" htmlFor="warranty-period">
+                <TextInput id="warranty-period" list="warranty-periods" placeholder="e.g. 12 months" {...bind('warranty_period')} />
+                <datalist id="warranty-periods">
+                  <option value="7 days" />
+                  <option value="1 month" />
+                  <option value="3 months" />
+                  <option value="6 months" />
+                  <option value="12 months" />
+                  <option value="24 months" />
+                </datalist>
+              </Field>
+            </div>
+            <p className="text-xs text-ink-subtle">Pick a suggestion or type your own. Leave both empty if there’s no warranty.</p>
           </Section>
         </div>
 

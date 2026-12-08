@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Check, ChevronRight, PackageX } from 'lucide-react'
+import { Banknote, Check, ChevronRight, Package, PackageX, ShieldCheck, Truck } from 'lucide-react'
 import PriceTag from '@/components/product/PriceTag'
 import ProductActions from '@/components/product/ProductActions'
 import ProductGrid from '@/components/product/ProductGrid'
@@ -11,12 +11,15 @@ import Container from '@/components/ui/Container'
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
 import EmptyState from '@/components/ui/EmptyState'
 import FormattedText from '@/components/product/FormattedText'
+import { storeInfo } from '@/config/store'
 import { useCategories, useProduct, useProducts } from '@/hooks/useCatalogue'
 import { formatPrice } from '@/utils/format'
 import { discountPercent } from '@/utils/catalogue'
 import { categoryPath } from '@/utils/categories'
 import { isInStock } from '@/utils/inventory'
 import { enquiryLink, orderLink } from '@/utils/whatsapp'
+
+const deliveryIcons = { Truck, Banknote }
 
 // Keyed by slug so local state (colour) resets when moving between products.
 export default function ProductDetailRoute() {
@@ -67,7 +70,14 @@ function ProductDetailPage({ slug }) {
   const colors = product.colors ?? []
   const chosenColor = color ?? colors[0] ?? ''
   const photos = [product.image_url, ...(product.gallery ?? []).map((g) => g.url)].filter(Boolean)
-  const specs = product.specs ?? []
+  const specRows = [product.material && { label: 'Material', value: product.material }, ...(product.specs ?? [])].filter(Boolean)
+  const inTheBox = product.in_the_box ?? []
+  const warrantyRows = [
+    product.warranty_type && { label: 'Type', value: product.warranty_type },
+    product.warranty_period && { label: 'Duration', value: product.warranty_period },
+  ].filter(Boolean)
+  const warrantySummary = [product.warranty_period, product.warranty_type].filter(Boolean).join(' · ')
+  const hasDetails = specRows.length > 0 || inTheBox.length > 0 || warrantyRows.length > 0
   const keyFeatures = product.key_features ?? []
   const primaryLink = inStock ? orderLink(product, chosenColor) : enquiryLink(product)
   const primaryLabel = inStock ? 'Order on WhatsApp' : 'Ask when it’s back'
@@ -172,13 +182,30 @@ function ProductDetailPage({ slug }) {
               {inStock && <p className="text-center text-xs text-ink-subtle">Tap “Order on WhatsApp” — your order is written for you.</p>}
             </div>
 
+            <ul className="mt-4 space-y-2 text-sm text-ink-muted">
+              {storeInfo.delivery.map(({ icon, text }) => {
+                const Icon = deliveryIcons[icon] ?? Truck
+                return (
+                  <li key={text} className="flex items-center gap-2.5">
+                    <Icon className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                    {text}
+                  </li>
+                )
+              })}
+              {warrantySummary && (
+                <li className="flex items-center gap-2.5">
+                  <ShieldCheck className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                  {warrantySummary}
+                </li>
+              )}
+            </ul>
           </div>
         </div>
 
-        {(product.description || specs.length > 0) && (
+        {(product.description || hasDetails) && (
           <div
             className={`mt-12 grid gap-10 border-t border-border pt-10 lg:gap-14 ${
-              product.description && specs.length > 0 ? 'lg:grid-cols-2' : 'max-w-3xl'
+              product.description && hasDetails ? 'lg:grid-cols-2' : 'max-w-3xl'
             }`}
           >
             {product.description && (
@@ -187,18 +214,34 @@ function ProductDetailPage({ slug }) {
                 <FormattedText text={product.description} className="mt-4" />
               </section>
             )}
-            {specs.length > 0 && (
-              <section>
-                <h2 className="text-xl font-bold tracking-tight">Specifications</h2>
-                <dl className="mt-4 overflow-hidden rounded-2xl border border-border text-sm">
-                  {specs.map((s) => (
-                    <div key={s.label} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 px-4 py-3 odd:bg-surface-muted">
-                      <dt className="font-medium text-ink-muted">{s.label}</dt>
-                      <dd className="text-ink">{s.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
+            {hasDetails && (
+              <div className="space-y-10">
+                {specRows.length > 0 && (
+                  <section>
+                    <h2 className="text-xl font-bold tracking-tight">Specifications</h2>
+                    <InfoTable rows={specRows} />
+                  </section>
+                )}
+                {inTheBox.length > 0 && (
+                  <section>
+                    <h2 className="text-xl font-bold tracking-tight">What’s in the box</h2>
+                    <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+                      {inTheBox.map((item) => (
+                        <li key={item} className="flex items-center gap-2.5 rounded-xl border border-border px-3.5 py-2.5">
+                          <Package className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                {warrantyRows.length > 0 && (
+                  <section>
+                    <h2 className="text-xl font-bold tracking-tight">Warranty</h2>
+                    <InfoTable rows={warrantyRows} />
+                  </section>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -299,5 +342,19 @@ function Gallery({ photos, name }) {
         ))}
       </div>
     </div>
+  )
+}
+
+// Label / value rows (specifications, warranty).
+function InfoTable({ rows }) {
+  return (
+    <dl className="mt-4 overflow-hidden rounded-2xl border border-border text-sm">
+      {rows.map((r) => (
+        <div key={r.label} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 px-4 py-3 odd:bg-surface-muted">
+          <dt className="font-medium text-ink-muted">{r.label}</dt>
+          <dd className="text-ink">{r.value}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }

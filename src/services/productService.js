@@ -23,6 +23,10 @@ const EDITABLE_FIELDS = [
   'gallery',
   'specs',
   'key_features',
+  'in_the_box',
+  'material',
+  'warranty_type',
+  'warranty_period',
   'video_url',
   'is_available',
   'is_featured',
@@ -70,6 +74,7 @@ function normalize(p) {
     colors: linked ? linked.map((c) => c.name) : (rest.colors ?? []),
     color_ids: linked ? linked.map((c) => c.id) : (rest.color_ids ?? []),
     key_features: Array.isArray(p.key_features) ? p.key_features : [],
+    in_the_box: Array.isArray(p.in_the_box) ? p.in_the_box : [],
   }
 }
 

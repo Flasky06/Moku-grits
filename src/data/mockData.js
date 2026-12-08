@@ -231,6 +231,9 @@ const details = {
     gallery: [photo.macbookDark, photo.keyboard],
     colors: ['Midnight', 'Starlight', 'Space Grey', 'Silver'],
     keyFeatures: ['Chip: Apple M2 for fast everyday work', 'Display: 13.6" Liquid Retina', 'Battery: Up to 18 hours', 'Silent, fan-less design'],
+    inTheBox: ['MacBook Air', '30W USB-C power adapter', 'USB-C to MagSafe 3 cable'],
+    material: 'Recycled aluminium',
+    warranty: ['Manufacturer warranty', '12 months'],
     description:
       'Strikingly thin and fast, so you can work, play or create anywhere.\n\n' +
       '## Key features\n' +
@@ -309,6 +312,10 @@ export const mockProducts = rows.map(([brand, name, subcategory, price, inStock,
   specs: (details[name]?.specs ?? []).map(([label, value]) => ({ label, value })),
   color_ids: (details[name]?.colors ?? []).map(colorId),
   key_features: details[name]?.keyFeatures ?? [],
+  in_the_box: details[name]?.inTheBox ?? [],
+  material: details[name]?.material ?? null,
+  warranty_type: details[name]?.warranty?.[0] ?? null,
+  warranty_period: details[name]?.warranty?.[1] ?? null,
   is_available: inStock,
   is_featured,
   status: 'active',

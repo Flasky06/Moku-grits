@@ -5,6 +5,7 @@ import { isValidVideoUrl } from '@/utils/video'
 
 export const MAX_GALLERY_PHOTOS = 7 // plus the main photo = 8 in total
 export const MAX_KEY_FEATURES = 12
+export const MAX_BOX_ITEMS = 15
 
 export const emptyProductForm = {
   name: '',
@@ -24,6 +25,10 @@ export const emptyProductForm = {
   specs: [], // [{ label, value }]
   color_ids: [], // ids from the colours list, in the order picked
   key_features: [''], // one box per feature in the form; blanks dropped on save
+  in_the_box: [''], // same, one box per item
+  material: '',
+  warranty_type: '',
+  warranty_period: '',
 }
 
 export function productToForm(p) {
@@ -40,6 +45,10 @@ export function productToForm(p) {
     specs: (p.specs ?? []).map((s) => ({ label: s.label ?? '', value: s.value ?? '' })),
     color_ids: p.color_ids ?? [],
     key_features: p.key_features?.length ? [...p.key_features] : [''],
+    in_the_box: p.in_the_box?.length ? [...p.in_the_box] : [''],
+    material: p.material ?? '',
+    warranty_type: p.warranty_type ?? '',
+    warranty_period: p.warranty_period ?? '',
   }
 }
 
@@ -57,8 +66,11 @@ export function validateProductForm(form) {
   if (compare !== null && (!Number.isFinite(compare) || compare <= price)) {
     errors.compare_at_price = 'Must be higher than the price, or leave empty.'
   }
-  if (cleanFeatures(form.key_features).length > MAX_KEY_FEATURES) {
+  if (cleanList(form.key_features).length > MAX_KEY_FEATURES) {
     errors.key_features = `Keep it to ${MAX_KEY_FEATURES} key features or fewer.`
+  }
+  if (cleanList(form.in_the_box).length > MAX_BOX_ITEMS) {
+    errors.in_the_box = `Keep it to ${MAX_BOX_ITEMS} items or fewer.`
   }
   if (form.specs.some((s) => !s.label.trim() !== !s.value.trim())) {
     errors.specs = 'Each specification needs both a name and a value (or clear both).'
@@ -67,8 +79,8 @@ export function validateProductForm(form) {
   return errors
 }
 
-// Trim each feature, strip pasted bullet marks and drop empty ones.
-export function cleanFeatures(list) {
+// Trim each item, strip pasted bullet marks and drop empty ones.
+export function cleanList(list) {
   return list.map((f) => f.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean)
 }
 
@@ -92,6 +104,10 @@ export function formToProduct(form) {
       .map((s) => ({ label: s.label.trim(), value: s.value.trim() }))
       .filter((s) => s.label && s.value),
     color_ids: form.color_ids,
-    key_features: cleanFeatures(form.key_features),
+    key_features: cleanList(form.key_features),
+    in_the_box: cleanList(form.in_the_box),
+    material: form.material.trim() || null,
+    warranty_type: form.warranty_type.trim() || null,
+    warranty_period: form.warranty_period.trim() || null,
   }
 }

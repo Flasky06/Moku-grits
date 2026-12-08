@@ -27,11 +27,17 @@ export const storeInfo = {
     openingHours('Sunday', [0]),
   ],
   timeZone: 'Africa/Nairobi',
+  // Delivery and payment promises shown under the order button on every product.
+  // `icon` is 'Truck' or 'Banknote' (mapped in ProductDetailPage.jsx).
+  delivery: [
+    { icon: 'Truck', text: 'Free delivery within Nairobi CBD' },
+    { icon: 'Banknote', text: 'Cash on delivery available' },
+  ],
   // Selling points in the strip above the footer. `icon` is a Lucide icon name
   // mapped in FeatureStrip.jsx. Only list promises the business actually keeps.
   features: [
     { icon: 'WhatsApp', title: 'Order on WhatsApp', text: 'One message, no account' },
-    { icon: 'Tag', title: 'Clear pricing', text: 'Prices shown upfront' },
+    { icon: 'Truck', title: 'Free CBD delivery', text: 'Cash on delivery available' },
     { icon: 'Phone', title: 'Call us', text: '0790 050 810 · 0746 158 694' },
     { icon: 'MapPin', title: 'Visit our shop', text: 'Obama Business Center, Luthuli Junction' },
   ],

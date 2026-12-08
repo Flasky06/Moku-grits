@@ -322,6 +322,13 @@ create table public.products (
   specs             jsonb not null default '[]'::jsonb check (jsonb_typeof(specs) = 'array'),
   -- Short points shown beside the price, e.g. {"Battery: Up to 18 hours"}
   key_features      text[] not null default '{}',
+  -- What comes in the package, e.g. {"Lamp","Remote control","USB cable"}
+  in_the_box        text[] not null default '{}',
+  -- Main material, e.g. 'Aluminium and ABS plastic'.
+  material          text,
+  -- e.g. 'Manufacturer warranty' / '12 months'. Leave both empty for no warranty info.
+  warranty_type     text,
+  warranty_period   text,
   -- Optional link to a TikTok / YouTube / Instagram / Facebook video of the item.
   video_url         text check (video_url is null or video_url ~* '^https?://'),
   -- In stock / out of stock only: most stock is sourced on demand, not counted.

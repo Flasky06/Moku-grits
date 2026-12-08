@@ -3,7 +3,7 @@ import { mockBrands, mockCategories, mockColors, mockProducts, mockTeam } from '
 // Editable in-browser catalogue for demo mode (no Supabase).
 // Admin changes are saved to localStorage so the storefront in the same
 // browser reflects them. Real deployments use Supabase instead.
-const STORAGE_KEY = 'demo-catalogue-v14'
+const STORAGE_KEY = 'demo-catalogue-v15'
 
 function seed() {
   return {
