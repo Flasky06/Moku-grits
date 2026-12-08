@@ -223,7 +223,7 @@ export default function SiteHeader() {
       <div className="brand-stripe h-1" aria-hidden="true" />
       <Container className="flex h-16 items-center gap-4 md:h-[72px] md:gap-10 lg:gap-14">
         <HomeLink />
-        <HeaderSearch className="hidden flex-1 md:block" />
+        <HeaderSearch className="mx-auto hidden max-w-2xl flex-1 md:block" />
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
