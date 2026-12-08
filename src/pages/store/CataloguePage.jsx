@@ -16,7 +16,7 @@ import { childrenOf, findBySlug, withDescendants } from '@/utils/categories'
 import { formatPrice } from '@/utils/format'
 
 const selectClass =
-  'h-10 cursor-pointer rounded-lg border border-border-strong bg-surface pr-8 pl-3 text-sm font-medium focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none'
+  'h-8 cursor-pointer rounded-lg border border-border-strong bg-surface pr-8 pl-2.5 text-sm font-medium focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none'
 
 function FilterTag({ children, onRemove }) {
   return (
