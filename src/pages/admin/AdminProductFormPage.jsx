@@ -435,7 +435,7 @@ function ProductForm({ product }) {
             </div>
             <Field
               label="Key features (optional)"
-              hint="Shown beside the price. Text before a colon shows in bold. Press Enter for the next one."
+              hint="Shown beside the price. Text before a colon or a spaced dash ( – ) shows in bold. Press Enter for the next one."
             >
               <ListEditor
                 items={form.key_features}

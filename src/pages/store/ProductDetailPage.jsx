@@ -282,14 +282,18 @@ function ProductDetailPage({ slug }) {
   )
 }
 
-// "Battery: Up to 18 hours" → bold label, normal text. Lines without a colon stay plain.
+// "Battery: Up to 18 hours" or "Tilt Function – Adjust the angle" → bold label, normal text.
+// Only a colon or a dash with spaces around it counts, so "40–80 Inch" stays intact.
+// Lines without one (or with a label over 40 characters) stay plain.
 function featureText(feature) {
-  const i = feature.indexOf(':')
-  if (i <= 0 || i > 40) return feature
+  const match = feature.match(/:|\s[–—-]\s/)
+  if (!match || match.index <= 0 || match.index > 40) return feature
+  const isColon = match[0] === ':'
+  const labelEnd = isColon ? match.index + 1 : match.index
   return (
     <>
-      <strong className="font-semibold text-ink">{feature.slice(0, i + 1)}</strong>
-      {feature.slice(i + 1)}
+      <strong className="font-semibold text-ink">{feature.slice(0, labelEnd)}</strong>
+      {feature.slice(labelEnd)}
     </>
   )
 }
