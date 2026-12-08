@@ -15,7 +15,7 @@ import { generalEnquiryLink } from '@/utils/whatsapp'
 function HomeLink() {
   return (
     <Link to="/" className="flex shrink-0 items-center" aria-label={`${storeInfo.name} home`}>
-      <Logo className="h-10 md:h-11" />
+      <Logo className="h-11 md:h-13" />
     </Link>
   )
 }
