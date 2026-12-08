@@ -101,7 +101,7 @@ function ProductDetailPage({ slug }) {
           <span className="truncate text-ink">{product.name}</span>
         </nav>
 
-        <div className="mt-5 grid gap-8 md:grid-cols-2 lg:gap-14">
+        <div className="mt-5 grid gap-8 md:grid-cols-2 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-14">
           <div className="relative min-w-0 self-start md:sticky md:top-44">
             <Gallery photos={photos} name={product.name} />
             {discount > 0 && (
@@ -139,7 +139,12 @@ function ProductDetailPage({ slug }) {
             <ProductVideo url={product.video_url} title={product.name} className="mt-4" />
 
             <div className="mt-7 space-y-4 rounded-2xl border border-border p-4 sm:p-5">
-              {colors.length > 0 && (
+              {colors.length === 1 && (
+                <p className="text-sm font-medium">
+                  Colour: <span className="text-ink-muted">{colors[0]}</span>
+                </p>
+              )}
+              {colors.length > 1 && (
                 <fieldset>
                   <legend className="text-sm font-medium">
                     Colour: <span className="text-ink-muted">{chosenColor}</span>
