@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Mail, MapPin, Phone } from 'lucide-react'
+import { Banknote, Mail, MapPin, Phone, Truck } from 'lucide-react'
 import Container from '@/components/ui/Container'
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
 import Logo from '@/components/ui/Logo'
@@ -7,11 +7,12 @@ import { storeInfo } from '@/config/store'
 import { generalEnquiryLink } from '@/utils/whatsapp'
 
 const YEAR = new Date().getFullYear()
+const deliveryIcons = { Truck, Banknote }
 
 function Column({ title, children, className = '', listClassName = 'space-y-2.5' }) {
   return (
     <div className={className}>
-      <h2 className="mb-4 border-l-2 border-highlight pl-2 font-sans text-xs font-semibold tracking-wider text-white uppercase">{title}</h2>
+      <h2 className="mb-4 border-l-2 border-highlight pl-2 font-sans text-xs font-semibold tracking-widest text-white uppercase">{title}</h2>
       <ul className={`text-sm text-white/90 ${listClassName}`}>{children}</ul>
     </div>
   )
@@ -42,10 +43,21 @@ export default function SiteFooter() {
   return (
     <footer className="bg-brand text-white">
       <div className="brand-stripe h-1" aria-hidden="true" />
-      <Container className="grid gap-x-10 gap-y-10 py-12 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
+      <Container className="grid gap-x-12 gap-y-10 py-14 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="sm:col-span-2 lg:col-span-1">
           <Logo variant="white" className="h-14" />
           <p className="mt-3 max-w-xs text-sm text-white/80">Phones, gadgets and accessories in Nairobi. Order in one WhatsApp message.</p>
+          <ul className="mt-4 space-y-1.5 text-sm text-white/90">
+            {storeInfo.delivery.map(({ icon, text }) => {
+              const Icon = deliveryIcons[icon] ?? Truck
+              return (
+                <li key={text} className="flex items-center gap-2">
+                  <Icon className="size-4 shrink-0 text-highlight" aria-hidden="true" />
+                  {text}
+                </li>
+              )
+            })}
+          </ul>
           <a
             href={generalEnquiryLink()}
             target="_blank"
@@ -72,7 +84,15 @@ export default function SiteFooter() {
               {storeInfo.email}
             </ContactItem>
           )}
-          {storeInfo.address && <ContactItem icon={MapPin}>{storeInfo.address}</ContactItem>}
+          {storeInfo.addressLines.length > 0 && (
+            <ContactItem icon={MapPin}>
+              {storeInfo.addressLines.map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))}
+            </ContactItem>
+          )}
           <li className="pl-6.5">
             <Link to="/contact" className="font-semibold text-white hover:underline">All contact details →</Link>
           </li>

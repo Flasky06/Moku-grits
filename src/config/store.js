@@ -19,7 +19,11 @@ export const storeInfo = {
     { display: '0746 158 694', href: 'tel:+254746158694' },
   ],
   email: 'mokugrits@gmail.com',
-  address: 'Obama Business Center, Shop No. 5, Munyu Road, Luthuli Junction',
+  // Shown on two lines in the footer and contact page; joined for maps and links.
+  addressLines: ['Obama Business Center, Shop No. 5', 'Munyu Road, Luthuli Junction'],
+  get address() {
+    return this.addressLines.join(', ')
+  },
   // Weekdays: 0 = Sunday … 6 = Saturday. Times are 24-hour, Nairobi time.
   hours: [
     openingHours('Mon – Fri', [1, 2, 3, 4, 5], '8:30', '21:30'),

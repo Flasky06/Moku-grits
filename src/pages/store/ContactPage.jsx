@@ -103,7 +103,13 @@ export default function ContactPage() {
                 <MapPin className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
                 <div>
                   <h2 id="visit-us" className="font-semibold">Visit our shop</h2>
-                  <p className="mt-0.5 text-sm text-ink-muted">{storeInfo.address}</p>
+                  <p className="mt-0.5 text-sm text-ink-muted">
+                    {storeInfo.addressLines.map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))}
+                  </p>
                 </div>
               </div>
               <a

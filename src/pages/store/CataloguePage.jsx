@@ -119,7 +119,7 @@ export default function CataloguePage() {
             <button
               type="button"
               onClick={() => setFiltersOpen(true)}
-              className="flex h-10 items-center gap-2 rounded-lg border border-border-strong px-3.5 text-sm font-semibold hover:bg-surface-muted lg:hidden"
+              className="flex h-8 items-center gap-2 rounded-lg border border-border-strong px-3 text-sm font-semibold hover:bg-surface-muted lg:hidden"
             >
               <SlidersHorizontal className="size-4" /> Filters
             </button>
