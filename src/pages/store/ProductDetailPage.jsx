@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Banknote, Check, ChevronRight, Package, PackageX, ShieldCheck, Truck } from 'lucide-react'
+import { Banknote, Check, ChevronRight, MessageCircle, Package, PackageX, ShieldCheck, Truck } from 'lucide-react'
 import PriceTag from '@/components/product/PriceTag'
 import ProductActions from '@/components/product/ProductActions'
 import ProductGrid from '@/components/product/ProductGrid'
@@ -101,8 +101,8 @@ function ProductDetailPage({ slug }) {
           <span className="truncate text-ink">{product.name}</span>
         </nav>
 
-        <div className="mt-5 grid gap-8 md:grid-cols-2 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-14">
-          <div className="relative min-w-0 self-start md:sticky md:top-44">
+        <div className="mt-5 grid gap-8 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-14">
+          <div className="relative mx-auto w-full max-w-sm min-w-0 self-start md:sticky md:top-44 md:max-w-none">
             <Gallery photos={photos} name={product.name} />
             {discount > 0 && (
               <span className="absolute top-3 left-3 rounded-md bg-sale px-2.5 py-1 text-xs font-bold text-white">-{discount}%</span>
@@ -127,18 +127,23 @@ function ProductDetailPage({ slug }) {
 
             <StockStatus product={product} className="mt-4" />
             {keyFeatures.length > 0 && (
-              <ul className="mt-5 space-y-1.5 text-sm text-ink-muted">
-                {keyFeatures.map((feature) => (
-                  <li key={feature} className="flex gap-2">
-                    <Check className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
-                    <span>{featureText(feature)}</span>
-                  </li>
-                ))}
-              </ul>
+              <section aria-labelledby="key-features" className="mt-6">
+                <h2 id="key-features" className="text-sm font-semibold text-ink">
+                  Key features
+                </h2>
+                <ul className="mt-2.5 space-y-1.5 text-sm text-ink-muted">
+                  {keyFeatures.map((feature) => (
+                    <li key={feature} className="flex gap-2">
+                      <Check className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+                      <span>{featureText(feature)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
             <ProductVideo url={product.video_url} title={product.name} className="mt-4" />
 
-            <div className="mt-7 space-y-4 rounded-2xl border border-border p-4 sm:p-5">
+            <div className="mt-7 max-w-lg space-y-4 rounded-2xl border border-border bg-white p-4 sm:p-5">
               {colors.length === 1 && (
                 <p className="text-sm font-medium">
                   Colour: <span className="text-ink-muted">{colors[0]}</span>
@@ -166,44 +171,46 @@ function ProductDetailPage({ slug }) {
                   </div>
                 </fieldset>
               )}
-              <a
-                href={primaryLink}
-                target="_blank"
-                rel="noreferrer"
-                className="hidden h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand font-semibold text-white transition hover:bg-brand-hover md:flex"
-              >
-                <WhatsAppIcon className="size-6" /> {primaryLabel}
-              </a>
-              {inStock && (
+              <div className="flex gap-2">
                 <a
-                  href={enquiryLink(product)}
+                  href={primaryLink}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex h-12 w-full items-center justify-center rounded-xl border border-border-strong font-semibold hover:bg-surface-muted"
+                  className="hidden h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand font-semibold text-white transition hover:bg-brand-hover md:flex"
                 >
-                  Ask a question
+                  <WhatsAppIcon className="size-6" /> {primaryLabel}
                 </a>
-              )}
-              {inStock && <p className="text-center text-xs text-ink-subtle">Tap “Order on WhatsApp” — your order is written for you.</p>}
-            </div>
+                {inStock && (
+                  <a
+                    href={enquiryLink(product)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-border-strong px-5 font-semibold transition hover:bg-surface-muted md:flex-none"
+                  >
+                    <MessageCircle className="size-4" aria-hidden="true" /> Ask a question
+                  </a>
+                )}
+              </div>
+              {inStock && <p className="text-xs text-ink-subtle">Tap “Order on WhatsApp” — your order is written for you.</p>}
 
-            <ul className="mt-4 space-y-2 text-sm text-ink-muted">
-              {storeInfo.delivery.map(({ icon, text }) => {
-                const Icon = deliveryIcons[icon] ?? Truck
-                return (
-                  <li key={text} className="flex items-center gap-2.5">
-                    <Icon className="size-4 shrink-0 text-brand" aria-hidden="true" />
-                    {text}
+              <ul className="space-y-2.5 border-t border-border pt-4 text-sm text-ink-muted">
+                {storeInfo.delivery.map(({ icon, text }) => {
+                  const Icon = deliveryIcons[icon] ?? Truck
+                  return (
+                    <li key={text} className="flex items-center gap-2.5">
+                      <Icon className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                      {text}
+                    </li>
+                  )
+                })}
+                {warrantySummary && (
+                  <li className="flex items-center gap-2.5">
+                    <ShieldCheck className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                    {warrantySummary}
                   </li>
-                )
-              })}
-              {warrantySummary && (
-                <li className="flex items-center gap-2.5">
-                  <ShieldCheck className="size-4 shrink-0 text-brand" aria-hidden="true" />
-                  {warrantySummary}
-                </li>
-              )}
-            </ul>
+                )}
+              </ul>
+            </div>
           </div>
         </div>
 
