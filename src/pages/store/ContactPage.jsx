@@ -6,7 +6,7 @@ import { generalEnquiryLink } from '@/utils/whatsapp'
 
 export default function ContactPage() {
   const details = [
-    storeInfo.phone && { icon: Phone, label: 'Call', value: storeInfo.phone, href: storeInfo.phoneHref },
+    ...storeInfo.phones.map((p) => ({ icon: Phone, label: 'Call', value: p.display, href: p.href })),
     storeInfo.whatsappDisplay && { icon: WhatsAppIcon, label: 'WhatsApp', value: storeInfo.whatsappDisplay, href: generalEnquiryLink(), external: true },
     storeInfo.email && { icon: Mail, label: 'Email', value: storeInfo.email, href: `mailto:${storeInfo.email}` },
     storeInfo.address && { icon: MapPin, label: 'Location', value: storeInfo.address },
@@ -28,7 +28,7 @@ export default function ContactPage() {
 
       <ul className="mt-10 divide-y divide-border rounded-2xl border border-border">
         {details.map(({ icon: Icon, label, value, href, external }) => (
-          <li key={label} className="flex items-center gap-4 p-4">
+          <li key={href ?? label} className="flex items-center gap-4 p-4">
             <Icon className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
             <div>
               <p className="text-xs text-ink-subtle">{label}</p>

@@ -4,7 +4,7 @@ import { isValidVideoUrl } from '@/utils/video'
 // Kept out of the page component so the rules are easy to find and test.
 
 export const MAX_GALLERY_PHOTOS = 7 // plus the main photo = 8 in total
-export const MAX_KEY_FEATURES = 6
+export const MAX_KEY_FEATURES = 12
 
 export const emptyProductForm = {
   name: '',
@@ -23,7 +23,7 @@ export const emptyProductForm = {
   gallery: [], // [{ url, path }]
   specs: [], // [{ label, value }]
   color_ids: [], // ids from the colours list, in the order picked
-  key_features: '', // one per line in the form; a list in the database
+  key_features: [''], // one box per feature in the form; blanks dropped on save
 }
 
 export function productToForm(p) {
@@ -39,7 +39,7 @@ export function productToForm(p) {
     gallery: p.gallery ?? [],
     specs: (p.specs ?? []).map((s) => ({ label: s.label ?? '', value: s.value ?? '' })),
     color_ids: p.color_ids ?? [],
-    key_features: (p.key_features ?? []).join('\n'),
+    key_features: p.key_features?.length ? [...p.key_features] : [''],
   }
 }
 
@@ -57,7 +57,7 @@ export function validateProductForm(form) {
   if (compare !== null && (!Number.isFinite(compare) || compare <= price)) {
     errors.compare_at_price = 'Must be higher than the price, or leave empty.'
   }
-  if (featureLines(form.key_features).length > MAX_KEY_FEATURES) {
+  if (cleanFeatures(form.key_features).length > MAX_KEY_FEATURES) {
     errors.key_features = `Keep it to ${MAX_KEY_FEATURES} key features or fewer.`
   }
   if (form.specs.some((s) => !s.label.trim() !== !s.value.trim())) {
@@ -67,12 +67,9 @@ export function validateProductForm(form) {
   return errors
 }
 
-// One key feature per line; blank lines and leading bullet marks are dropped.
-export function featureLines(text) {
-  return text
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*[-*•]\s*/, '').trim())
-    .filter(Boolean)
+// Trim each feature, strip pasted bullet marks and drop empty ones.
+export function cleanFeatures(list) {
+  return list.map((f) => f.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean)
 }
 
 export function formToProduct(form) {
@@ -95,6 +92,6 @@ export function formToProduct(form) {
       .map((s) => ({ label: s.label.trim(), value: s.value.trim() }))
       .filter((s) => s.label && s.value),
     color_ids: form.color_ids,
-    key_features: featureLines(form.key_features),
+    key_features: cleanFeatures(form.key_features),
   }
 }

@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Bold, Check, ExternalLink, Eye, Heading, List, PackageX, Pencil, Plus, Trash2 } from 'lucide-react'
 import Button from '@/components/admin/Button'
-import { Field, PrefixInput, Select, TextArea, TextInput, Toggle } from '@/components/admin/FormControls'
+import { Field, PrefixInput, Select, TextInput, Toggle } from '@/components/admin/FormControls'
 import ImageUploader, { GalleryUploader } from '@/components/admin/ImageUploader'
 import FormattedText from '@/components/product/FormattedText'
 import Spinner from '@/components/admin/Spinner'
@@ -163,6 +163,95 @@ function SpecsEditor({ specs, onChange, error }) {
       <Button variant="secondary" size="sm" icon={Plus} onClick={() => onChange([...specs, { label: '', value: '' }])}>
         Add specification
       </Button>
+    </div>
+  )
+}
+
+// One box per key feature. Enter adds the next box, Backspace in an empty box removes it,
+// and pasting several lines splits them into separate boxes.
+function KeyFeaturesEditor({ features, onChange, error }) {
+  const inputs = useRef([])
+  const focusIndex = useRef(null)
+  const full = features.length >= MAX_KEY_FEATURES
+
+  useEffect(() => {
+    if (focusIndex.current == null) return
+    inputs.current[focusIndex.current]?.focus()
+    focusIndex.current = null
+  }, [features])
+
+  const replace = (i, removeCount, ...items) => {
+    const next = [...features]
+    next.splice(i, removeCount, ...items)
+    onChange(next.length ? next : [''])
+  }
+
+  const handleKeyDown = (e, i) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      if (full) return
+      focusIndex.current = i + 1
+      replace(i + 1, 0, '')
+    } else if (e.key === 'Backspace' && features[i] === '' && features.length > 1) {
+      e.preventDefault()
+      focusIndex.current = Math.max(0, i - 1)
+      replace(i, 1)
+    }
+  }
+
+  const handlePaste = (e, i) => {
+    const lines = e.clipboardData.getData('text').split(/\r?\n/).map((l) => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean)
+    if (lines.length < 2) return
+    e.preventDefault()
+    const room = MAX_KEY_FEATURES - features.length + 1
+    const added = lines.slice(0, Math.max(1, room))
+    focusIndex.current = i + added.length - 1
+    replace(i, 1, ...added)
+  }
+
+  const filled = features.filter((f) => f.trim()).length
+
+  return (
+    <div className="space-y-2">
+      {features.map((feature, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <TextInput
+            ref={(el) => (inputs.current[i] = el)}
+            value={feature}
+            onChange={(e) => replace(i, 1, e.target.value)}
+            onKeyDown={(e) => handleKeyDown(e, i)}
+            onPaste={(e) => handlePaste(e, i)}
+            placeholder={i === 0 ? 'e.g. Battery: Up to 18 hours' : 'Another feature'}
+            aria-label={`Key feature ${i + 1}`}
+          />
+          <button
+            type="button"
+            onClick={() => replace(i, 1)}
+            aria-label={`Remove key feature ${i + 1}`}
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-raised hover:text-danger"
+          >
+            <Trash2 className="size-4" />
+          </button>
+        </div>
+      ))}
+      {error && <p className="text-xs text-danger">{error}</p>}
+      <div className="flex items-center justify-between gap-3">
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={Plus}
+          disabled={full}
+          onClick={() => {
+            focusIndex.current = features.length
+            onChange([...features, ''])
+          }}
+        >
+          Add feature
+        </Button>
+        <span className={`text-xs ${full ? 'font-medium text-ink' : 'text-ink-subtle'}`}>
+          {filled} of {MAX_KEY_FEATURES}
+        </span>
+      </div>
     </div>
   )
 }
@@ -345,17 +434,10 @@ function ProductForm({ product }) {
               </Field>
             </div>
             <Field
-              label={`Key features (optional, up to ${MAX_KEY_FEATURES})`}
-              htmlFor="key-features"
-              error={errors.key_features}
-              hint="One per line. Shown beside the price. Text before a colon shows in bold."
+              label="Key features (optional)"
+              hint="Shown beside the price. Text before a colon shows in bold. Press Enter for the next one."
             >
-              <TextArea
-                id="key-features"
-                rows={4}
-                {...bind('key_features')}
-                placeholder={'Battery: Up to 18 hours\nDisplay: 13.6" Liquid Retina\nApple M2 chip'}
-              />
+              <KeyFeaturesEditor features={form.key_features} onChange={set('key_features')} error={errors.key_features} />
             </Field>
             <DescriptionField value={form.description} onChange={set('description')} />
             <div className="grid gap-3 sm:grid-cols-2">

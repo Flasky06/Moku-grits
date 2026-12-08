@@ -144,9 +144,11 @@ function MobileMenu({ onClose }) {
           >
             <WhatsAppIcon className="size-6" /> Chat on WhatsApp
           </a>
-          <a href={storeInfo.phoneHref} className="flex h-12 items-center justify-center gap-2 rounded-xl border border-border-strong font-semibold">
-            <Phone className="size-4" /> Call {storeInfo.phone}
-          </a>
+          {storeInfo.phones.map((p) => (
+            <a key={p.href} href={p.href} className="flex h-12 items-center justify-center gap-2 rounded-xl border border-border-strong font-semibold">
+              <Phone className="size-4" /> Call {p.display}
+            </a>
+          ))}
         </div>
       }
     >

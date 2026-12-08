@@ -108,7 +108,16 @@ Usernames are stored in Supabase as internal addresses like `mokuna@users.mokugr
 
 ### Cloudflare Pages
 
-Build command `npm run build`, output directory `dist`, the same `VITE_*` environment variables. [`public/_redirects`](public/_redirects) handles page routing.
+Free, including for a commercial shop.
+
+1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**, and pick the GitHub repo.
+2. Framework preset **React (Vite)** — or set build command `npm run build` and output directory `dist`.
+3. Under **Environment variables**, add the same `VITE_*` values as `.env.local` (Supabase URL and publishable key, bucket, store name, WhatsApp number, currency), then **Save and Deploy**.
+4. Your own domain: **Custom domains → Set up a domain**. If the domain's DNS is on Cloudflare it connects in one click; otherwise add the CNAME record it shows at your registrar. HTTPS is automatic.
+
+Every push to `main` redeploys. Changing an environment variable needs a redeploy (**Deployments → ⋯ → Retry deployment**), since the values are built into the site.
+
+Files Cloudflare uses: [`public/_redirects`](public/_redirects) (page links like `/products/…` load the app), [`public/_headers`](public/_headers) (caching) and [`.node-version`](.node-version) (Node 22 for the build).
 
 ## Project structure
 

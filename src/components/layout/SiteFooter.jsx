@@ -49,11 +49,11 @@ export default function SiteFooter() {
         </Column>
 
         <Column title="Contact">
-          {storeInfo.phone && (
-            <li>
-              <a href={storeInfo.phoneHref} className="hover:text-white">Call {storeInfo.phone}</a>
+          {storeInfo.phones.map((p) => (
+            <li key={p.href}>
+              <a href={p.href} className="hover:text-white">Call {p.display}</a>
             </li>
-          )}
+          ))}
           {storeInfo.whatsappDisplay && (
             <li>
               <a href={generalEnquiryLink()} target="_blank" rel="noreferrer" className="hover:text-white">
