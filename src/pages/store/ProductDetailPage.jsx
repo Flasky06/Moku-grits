@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Banknote, Check, ChevronRight, Package, PackageX, ShieldCheck, Truck } from 'lucide-react'
+import { Banknote, Check, ChevronRight, Home, Package, PackageX, ShieldCheck, Truck } from 'lucide-react'
 import PriceTag from '@/components/product/PriceTag'
 import ProductActions from '@/components/product/ProductActions'
 import ProductGrid from '@/components/product/ProductGrid'
@@ -14,6 +14,7 @@ import FormattedText from '@/components/product/FormattedText'
 import { storeInfo } from '@/config/store'
 import { useCategories, useProduct, useProducts } from '@/hooks/useCatalogue'
 import { formatPrice } from '@/utils/format'
+import { ACCENT, accentAt } from '@/utils/accents'
 import { discountPercent } from '@/utils/catalogue'
 import { categoryPath } from '@/utils/categories'
 import { isInStock } from '@/utils/inventory'
@@ -85,20 +86,32 @@ function ProductDetailPage({ slug }) {
   return (
     <>
       <Container className="pt-6 pb-28 sm:pt-8 md:pb-12">
+        {/* Shop and each category get one of the logo colours as a tinted chip. */}
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-ink-subtle">
-          <Link to="/" className="shrink-0 hover:text-ink">
-            Shop
+          <Link
+            to="/"
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 font-medium transition hover:brightness-95 ${ACCENT.teal.soft} ${ACCENT.teal.text}`}
+          >
+            <Home className="size-3.5" aria-hidden="true" /> Shop
           </Link>
-          {categoryPath(categories, product.category_id).map((c, i, path) => (
-            <span key={c.id} className={`flex min-w-0 items-center gap-1.5 ${i < path.length - 1 ? 'hidden sm:flex' : ''}`}>
-              <ChevronRight className="size-3.5 shrink-0" />
-              <Link to={`/?category=${c.slug}`} className="truncate hover:text-ink">
-                {c.name}
-              </Link>
-            </span>
-          ))}
-          <ChevronRight className="size-3.5 shrink-0" />
-          <span className="truncate text-ink">{product.name}</span>
+          {categoryPath(categories, product.category_id).map((c, i, path) => {
+            const accent = accentAt(i + 1)
+            return (
+              <span key={c.id} className={`flex min-w-0 items-center gap-1.5 ${i < path.length - 1 ? 'hidden sm:flex' : ''}`}>
+                <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
+                <Link
+                  to={`/?category=${c.slug}`}
+                  className={`truncate rounded-full px-2.5 py-1 font-medium transition hover:brightness-95 ${accent.soft} ${accent.text}`}
+                >
+                  {c.name}
+                </Link>
+              </span>
+            )
+          })}
+          <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
+          <span aria-current="page" className="truncate text-ink">
+            {product.name}
+          </span>
         </nav>
 
         <div className="mt-5 grid gap-8 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-14">
@@ -205,7 +218,7 @@ function ProductDetailPage({ slug }) {
         {(product.description || hasDetails) && (
           <div
             className={`mt-12 grid gap-10 border-t border-border pt-10 lg:gap-14 ${
-              product.description && hasDetails ? 'lg:grid-cols-2' : 'max-w-3xl'
+              product.description && hasDetails ? 'lg:grid-cols-2' : ''
             }`}
           >
             {product.description && (
