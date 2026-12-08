@@ -9,17 +9,17 @@ import { generalEnquiryLink } from '@/utils/whatsapp'
 const YEAR = new Date().getFullYear()
 const deliveryIcons = { Truck, Banknote }
 
-// Everything in the footer is centred, on every screen size.
+// Headings are centred; each list sits centred in its column with its text left-aligned.
 function Column({ title, children, className = '', listClassName = 'space-y-2.5' }) {
   return (
     <div className={className}>
       <h2 className="mb-4 inline-block border-l-2 border-highlight pl-2 font-sans text-xs font-semibold tracking-widest text-white uppercase">{title}</h2>
-      <ul className={`text-sm text-white/90 ${listClassName}`}>{children}</ul>
+      <ul className={`mx-auto w-fit text-left text-sm text-white/90 ${listClassName}`}>{children}</ul>
     </div>
   )
 }
 
-// One contact line: icon beside the text, the pair centred.
+// One contact line: icon on the left, text wrapping neatly beside it.
 function ContactItem({ icon: Icon, href, external, children }) {
   const body = (
     <>
@@ -30,11 +30,11 @@ function ContactItem({ icon: Icon, href, external, children }) {
   return (
     <li>
       {href ? (
-        <a href={href} {...(external && { target: '_blank', rel: 'noreferrer' })} className="inline-flex gap-2.5 hover:text-white hover:underline">
+        <a href={href} {...(external && { target: '_blank', rel: 'noreferrer' })} className="flex gap-2.5 hover:text-white hover:underline">
           {body}
         </a>
       ) : (
-        <p className="inline-flex gap-2.5">{body}</p>
+        <p className="flex gap-2.5">{body}</p>
       )}
     </li>
   )
@@ -47,12 +47,12 @@ export default function SiteFooter() {
       <Container className="grid gap-x-12 gap-y-10 py-14 text-center sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="sm:col-span-2 lg:col-span-1">
           <Logo variant="white" className="mx-auto h-14" />
-          <p className="mx-auto mt-3 max-w-xs text-sm text-white/80">Phones, gadgets and accessories in Nairobi. Order in one WhatsApp message.</p>
-          <ul className="mt-4 space-y-1.5 text-sm text-white/90">
+          <p className="mx-auto mt-3 max-w-xs text-left text-sm text-white/80">Phones, gadgets and accessories in Nairobi. Order in one WhatsApp message.</p>
+          <ul className="mx-auto mt-4 w-fit space-y-1.5 text-left text-sm text-white/90">
             {storeInfo.delivery.map(({ icon, text }) => {
               const Icon = deliveryIcons[icon] ?? Truck
               return (
-                <li key={text} className="flex items-center justify-center gap-2">
+                <li key={text} className="flex items-center gap-2">
                   <Icon className="size-4 shrink-0 text-highlight" aria-hidden="true" />
                   {text}
                 </li>
@@ -94,16 +94,16 @@ export default function SiteFooter() {
               ))}
             </ContactItem>
           )}
-          <li>
+          <li className="pl-6.5">
             <Link to="/contact" className="font-semibold text-white hover:underline">All contact details →</Link>
           </li>
         </Column>
 
         <Column title="Opening hours">
           {storeInfo.hours.map((h) => (
-            <li key={h.days} className="flex justify-center gap-3">
-              <span className="w-24 text-right text-white/80">{h.days}</span>
-              <span className="w-24 text-left font-medium whitespace-nowrap text-white">{h.time}</span>
+            <li key={h.days} className="grid grid-cols-[6rem_auto] gap-3">
+              <span className="text-white/80">{h.days}</span>
+              <span className="font-medium whitespace-nowrap text-white">{h.time}</span>
             </li>
           ))}
         </Column>
