@@ -176,7 +176,11 @@ function ProductDetailPage({ slug }) {
         </div>
 
         {(product.description || specs.length > 0) && (
-          <div className="mt-12 grid gap-10 border-t border-border pt-10 lg:grid-cols-2 lg:gap-14">
+          <div
+            className={`mt-12 grid gap-10 border-t border-border pt-10 lg:gap-14 ${
+              product.description && specs.length > 0 ? 'lg:grid-cols-2' : 'max-w-3xl'
+            }`}
+          >
             {product.description && (
               <section>
                 <h2 className="text-xl font-bold tracking-tight">About this product</h2>
