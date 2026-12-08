@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Banknote, Check, ChevronRight, MessageCircle, Package, PackageX, ShieldCheck, Truck } from 'lucide-react'
+import { Banknote, Check, ChevronRight, Package, PackageX, ShieldCheck, Truck } from 'lucide-react'
 import PriceTag from '@/components/product/PriceTag'
 import ProductActions from '@/components/product/ProductActions'
 import ProductGrid from '@/components/product/ProductGrid'
@@ -80,7 +80,7 @@ function ProductDetailPage({ slug }) {
   const hasDetails = specRows.length > 0 || inTheBox.length > 0 || warrantyRows.length > 0
   const keyFeatures = product.key_features ?? []
   const primaryLink = inStock ? orderLink(product, chosenColor) : enquiryLink(product)
-  const primaryLabel = inStock ? 'Order on WhatsApp' : 'Ask when it’s back'
+  const primaryLabel = inStock ? 'WhatsApp' : 'Ask when it’s back'
 
   return (
     <>
@@ -171,27 +171,15 @@ function ProductDetailPage({ slug }) {
                   </div>
                 </fieldset>
               )}
-              <div className="flex gap-2">
-                <a
-                  href={primaryLink}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hidden h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand font-semibold text-white transition hover:bg-brand-hover md:flex"
-                >
-                  <WhatsAppIcon className="size-6" /> {primaryLabel}
-                </a>
-                {inStock && (
-                  <a
-                    href={enquiryLink(product)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-border-strong px-5 font-semibold transition hover:bg-surface-muted md:flex-none"
-                  >
-                    <MessageCircle className="size-4" aria-hidden="true" /> Ask a question
-                  </a>
-                )}
-              </div>
-              {inStock && <p className="text-xs text-ink-subtle">Tap “Order on WhatsApp” — your order is written for you.</p>}
+              <a
+                href={primaryLink}
+                target="_blank"
+                rel="noreferrer"
+                className="hidden h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand font-semibold text-white transition hover:bg-brand-hover md:flex"
+              >
+                <WhatsAppIcon className="size-6" /> {primaryLabel}
+              </a>
+              {inStock && <p className="text-xs text-ink-subtle">Order or ask a question — your message is written for you.</p>}
 
               <ul className="space-y-2.5 border-t border-border pt-4 text-sm text-ink-muted">
                 {storeInfo.delivery.map(({ icon, text }) => {
@@ -260,11 +248,11 @@ function ProductDetailPage({ slug }) {
 
         {moreLikeThis.length > 0 && (
           <section className="mt-16">
-            <div className="mb-5 flex items-end justify-between">
+            <div className="mb-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <h2 className="text-xl font-bold tracking-tight">More in {category?.name ?? 'this category'}</h2>
               {category && (
-                <Link to={`/?category=${category.slug}`} className="text-sm font-semibold text-brand hover:underline">
-                  View all
+                <Link to={`/?category=${category.slug}`} className="inline-flex items-center gap-0.5 text-sm font-semibold text-brand hover:underline">
+                  View all <ChevronRight className="size-4" aria-hidden="true" />
                 </Link>
               )}
             </div>
@@ -286,7 +274,7 @@ function ProductDetailPage({ slug }) {
             rel="noreferrer"
             className="flex h-12 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-semibold text-white"
           >
-            <WhatsAppIcon className="size-6" /> {inStock ? 'Order' : 'Ask'}
+            <WhatsAppIcon className="size-6" /> {inStock ? 'WhatsApp' : 'Ask'}
           </a>
         </div>
       </div>
