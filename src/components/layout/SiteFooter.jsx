@@ -108,7 +108,7 @@ export default function SiteFooter() {
         </Column>
       </Container>
       <div className="border-t border-white/10">
-        <Container className="py-5 text-xs text-white/85">
+        <Container className="py-5 text-center text-xs text-white/85">
           © {YEAR} {storeInfo.name}. All rights reserved.
         </Container>
       </div>
