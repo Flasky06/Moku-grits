@@ -86,11 +86,11 @@ function ProductDetailPage({ slug }) {
   return (
     <>
       <Container className="pt-6 pb-28 sm:pt-8 md:pb-12">
-        {/* Shop and each category get one of the logo colours as a tinted chip. */}
+        {/* Shop and each category link get one of the logo colours. */}
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-ink-subtle">
           <Link
             to="/"
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 font-medium transition hover:brightness-95 ${ACCENT.teal.soft} ${ACCENT.teal.text}`}
+            className={`inline-flex shrink-0 items-center gap-1 font-medium hover:underline ${ACCENT.teal.text}`}
           >
             <Home className="size-3.5" aria-hidden="true" /> Shop
           </Link>
@@ -101,7 +101,7 @@ function ProductDetailPage({ slug }) {
                 <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
                 <Link
                   to={`/?category=${c.slug}`}
-                  className={`truncate rounded-full px-2.5 py-1 font-medium transition hover:brightness-95 ${accent.soft} ${accent.text}`}
+                  className={`truncate font-medium hover:underline ${accent.text}`}
                 >
                   {c.name}
                 </Link>
