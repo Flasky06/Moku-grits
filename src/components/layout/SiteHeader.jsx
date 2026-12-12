@@ -195,11 +195,6 @@ function MobileMenu({ onClose }) {
             </div>
           </details>
         ))}
-        <div className="pt-3">
-          <Link to="/contact" onClick={onClose} className={rowClass(pathname === '/contact')}>
-            Contact us
-          </Link>
-        </div>
       </nav>
     </Drawer>
   )

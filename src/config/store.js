@@ -1,11 +1,6 @@
 import { env } from '@/config/env'
 
-// Leave opens/closes out for a closed day.
-function openingHours(days, weekdays, opens = null, closes = null) {
-  return { days, weekdays, opens, closes, time: opens ? `${opens} – ${closes}` : 'Closed' }
-}
-
-// Public store details shown in the header, footer and contact page.
+// Public store details shown in the header and footer.
 // Edit these values (or move them to Supabase later) to match the business.
 export const storeInfo = {
   name: env.storeName,
@@ -19,18 +14,13 @@ export const storeInfo = {
     { display: '0746 158 694', href: 'tel:+254746158694' },
   ],
   email: 'mokugrits@gmail.com',
-  // Shown on two lines in the footer and contact page; joined for maps and links.
+  // Shown on two lines in the footer.
   addressLines: ['Obama Business Center, Shop No. 5', 'Munyu Road, Luthuli Junction'],
-  get address() {
-    return this.addressLines.join(', ')
-  },
-  // Weekdays: 0 = Sunday … 6 = Saturday. Times are 24-hour, Nairobi time.
   hours: [
-    openingHours('Mon – Fri', [1, 2, 3, 4, 5], '8:30', '21:30'),
-    openingHours('Saturday', [6], '9:00', '19:00'),
-    openingHours('Sunday', [0]),
+    { days: 'Mon – Fri', time: '8:30 – 21:30' },
+    { days: 'Saturday', time: '9:00 – 19:00' },
+    { days: 'Sunday', time: 'Closed' },
   ],
-  timeZone: 'Africa/Nairobi',
   // Delivery and payment promises shown under the order button on every product.
   // `icon` is 'Truck' or 'Banknote' (mapped in ProductDetailPage.jsx).
   delivery: [

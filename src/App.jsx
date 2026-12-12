@@ -4,7 +4,6 @@ import { AuthProvider } from '@/context/AuthContext'
 import StoreLayout from '@/layouts/StoreLayout'
 import CataloguePage from '@/pages/store/CataloguePage'
 import ProductDetailPage from '@/pages/store/ProductDetailPage'
-import ContactPage from '@/pages/store/ContactPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 
 // Admin is code-split so customers never download it.
@@ -28,7 +27,6 @@ export default function App() {
             <Route element={<StoreLayout />}>
               <Route index element={<CataloguePage />} />
               <Route path="products/:slug" element={<ProductDetailPage />} />
-              <Route path="contact" element={<ContactPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
 
