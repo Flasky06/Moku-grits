@@ -19,9 +19,11 @@ export const emptyProductForm = {
   status: 'draft',
   is_available: true,
   is_featured: false,
+  position: '', // shop order; empty for a new product, which goes to the top
   image_url: null,
   image_path: null,
-  gallery: [], // [{ url, path }]
+  image_color_id: '', // which of the product's colours the main photo shows ('' = any)
+  gallery: [], // [{ url, path, color_id? }]
   specs: [], // [{ label, value }]
   color_ids: [], // ids from the colours list, in the order picked
   key_features: [''], // one box per feature in the form; blanks dropped on save
@@ -41,6 +43,8 @@ export function productToForm(p) {
     category_id: p.category_id ?? '',
     price: String(p.price ?? ''),
     compare_at_price: p.compare_at_price == null ? '' : String(p.compare_at_price),
+    image_color_id: p.image_color_id ?? '',
+    position: p.position == null ? '' : String(p.position),
     gallery: p.gallery ?? [],
     specs: (p.specs ?? []).map((s) => ({ label: s.label ?? '', value: s.value ?? '' })),
     color_ids: p.color_ids ?? [],
@@ -61,6 +65,9 @@ export function validateProductForm(form) {
   if (!form.brand_id) errors.brand_id = 'Choose a brand.'
   if (form.video_url.trim() && !isValidVideoUrl(form.video_url.trim())) {
     errors.video_url = 'Paste the full link, starting with https://'
+  }
+  if (form.position !== '' && !(Number.isInteger(Number(form.position)) && Number(form.position) >= 1)) {
+    errors.position = 'Use a whole number from 1 up.'
   }
   if (form.price === '' || !Number.isFinite(price) || price < 0) errors.price = 'Enter a valid price.'
   if (compare !== null && (!Number.isFinite(compare) || compare <= price)) {
@@ -97,9 +104,15 @@ export function formToProduct(form) {
     status: form.status,
     is_available: form.is_available,
     is_featured: form.is_featured,
+    // Only sent when set, so a new product lands at the top.
+    ...(form.position !== '' && { position: Number(form.position) }),
     image_url: form.image_url,
     image_path: form.image_path,
-    gallery: form.gallery,
+    // A photo's colour only counts while the product still has that colour.
+    image_color_id: form.image_url && form.color_ids.includes(form.image_color_id) ? form.image_color_id : null,
+    gallery: form.gallery.map(({ url, path, color_id }) =>
+      form.color_ids.includes(color_id) ? { url, path, color_id } : { url, path },
+    ),
     specs: form.specs
       .map((s) => ({ label: s.label.trim(), value: s.value.trim() }))
       .filter((s) => s.label && s.value),

@@ -4,6 +4,30 @@ import ProductImage from '@/components/product/ProductImage'
 import { uploadProductImage } from '@/services/storageService'
 import { ACCEPTED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from '@/utils/image'
 
+// "Which colour is in this photo?" Only shown when the product has 2+ colours.
+// `options` are the product's colours as [{ id, name }]; '' means any colour.
+export function PhotoColourSelect({ value, onChange, options, label, compact = false }) {
+  if (options.length < 2) return null
+  const current = options.some((o) => o.id === value) ? value : ''
+  return (
+    <select
+      value={current}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label={label}
+      className={`w-full rounded-md border border-border-strong bg-white text-ink focus:border-brand focus:outline-none ${
+        compact ? 'mt-1 h-7 px-1 text-[11px]' : 'mt-2 h-9 px-2 text-sm'
+      }`}
+    >
+      <option value="">{compact ? 'Any' : 'Any colour (shown for all)'}</option>
+      {options.map((o) => (
+        <option key={o.id} value={o.id}>
+          {o.name}
+        </option>
+      ))}
+    </select>
+  )
+}
+
 // Returns an error message for files we can't accept, or null.
 function fileProblem(file) {
   if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) return 'Use JPG, PNG or WebP images.'
@@ -12,9 +36,9 @@ function fileProblem(file) {
 }
 
 // Extra photos shown after the main one. Uploads on selection (several at once) and
-// reports the new list of `{ url, path }`. `onUploaded(path)` lets the form clean up
-// files that end up unused.
-export function GalleryUploader({ photos, onChange, onUploaded, max }) {
+// reports the new list of `{ url, path, color_id? }`. `onUploaded(path)` lets the form
+// clean up files that end up unused. With `colorOptions`, each photo gets a colour picker.
+export function GalleryUploader({ photos, onChange, onUploaded, max, colorOptions = [] }) {
   const inputRef = useRef(null)
   const [uploading, setUploading] = useState(0)
   const [error, setError] = useState('')
@@ -51,7 +75,7 @@ export function GalleryUploader({ photos, onChange, onUploaded, max }) {
         id="product-gallery"
         onChange={(e) => handleFiles(e.target.files)}
       />
-      <ul className="grid grid-cols-4 gap-2">
+      <ul className={`grid gap-2 ${colorOptions.length >= 2 ? 'grid-cols-3' : 'grid-cols-4'}`}>
         {photos.map((photo, i) => (
           <li key={photo.url} className="relative">
             <ProductImage src={photo.url} alt={`Extra photo ${i + 1}`} className="aspect-square rounded-lg border border-border" />
@@ -63,6 +87,13 @@ export function GalleryUploader({ photos, onChange, onUploaded, max }) {
             >
               <X className="size-3" />
             </button>
+            <PhotoColourSelect
+              compact
+              value={photo.color_id ?? ''}
+              onChange={(id) => onChange(photos.map((p, j) => (j === i ? { ...p, color_id: id || undefined } : p)))}
+              options={colorOptions}
+              label={`Colour in extra photo ${i + 1}`}
+            />
           </li>
         ))}
         {Array.from({ length: uploading }, (_, i) => (

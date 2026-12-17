@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CircleAlert, CircleCheck, CircleDashed, Copy, LayoutGrid, Package, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDownUp, CircleAlert, CircleCheck, CircleDashed, Copy, LayoutGrid, Package, Pencil, Plus, Trash2 } from 'lucide-react'
 import { StatusBadge } from '@/components/admin/Badges'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
@@ -66,7 +66,8 @@ export default function AdminProductsPage() {
   const stats = summarizeInventory(products)
 
   const term = search.trim().toLowerCase()
-  const visible = products.filter(
+  // Listed in shop order (Position), so the owner sees what customers see.
+  const visible = [...products].sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity)).filter(
     (p) =>
       VIEW_FILTERS[view](p) &&
       (!categoryId || (categoryId === 'none' ? !p.category_id : categoryIds.includes(p.category_id))) &&
@@ -118,9 +119,14 @@ export default function AdminProductsPage() {
         title="Products"
         description="Manage your inventory and catalogue"
         actions={
-          <Button to="/admin/products/new" icon={Plus}>
-            Add product
-          </Button>
+          <>
+            <Button to="/admin/products/arrange" variant="secondary" icon={ArrowDownUp}>
+              Arrange
+            </Button>
+            <Button to="/admin/products/new" icon={Plus}>
+              Add product
+            </Button>
+          </>
         }
       />
 
@@ -172,7 +178,8 @@ export default function AdminProductsPage() {
             <table className="hidden w-full text-sm xl:table">
               <thead>
                 <tr className="border-b border-border text-left text-[11px] font-semibold tracking-wider text-ink-subtle uppercase">
-                  <th className="px-5 py-3.5">Product</th>
+                  <th className="w-14 py-3.5 pl-5 text-center" title="Position in shop (1 shows first)">#</th>
+                  <th className="px-3 py-3.5">Product</th>
                   <th className="px-3 py-3.5">Status</th>
                   <th className="px-3 py-3.5">Stock</th>
                   <th className="px-3 py-3.5">Price</th>
@@ -182,7 +189,8 @@ export default function AdminProductsPage() {
               <tbody className="divide-y divide-border">
                 {visible.map((p) => (
                   <tr key={p.id} className="hover:bg-surface-muted/60">
-                    <td className="px-5 py-3">
+                    <td className="py-3 pl-5 text-center font-semibold text-ink-subtle tabular-nums">{p.position}</td>
+                    <td className="px-3 py-3">
                       <Link to={`/admin/products/${p.id}`} className="flex items-center gap-3.5">
                         <ProductImage src={p.image_url} alt="" className="size-12 shrink-0 rounded-xl border border-border" />
                         <span className="min-w-0">
@@ -213,7 +221,10 @@ export default function AdminProductsPage() {
                   <Link to={`/admin/products/${p.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                     <ProductImage src={p.image_url} alt="" className="size-14 shrink-0 rounded-xl border border-border" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{p.name}</span>
+                      <span className="block truncate text-sm font-semibold">
+                        {p.position != null && <span className="mr-1.5 text-ink-subtle tabular-nums">#{p.position}</span>}
+                        {p.name}
+                      </span>
                       <span className="text-sm tabular-nums">{formatPrice(p.price)}</span>
                       <span className="mt-1 flex flex-wrap gap-1.5">
                         <StatusBadge status={p.status} />

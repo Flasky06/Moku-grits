@@ -70,7 +70,7 @@ function ProductDetailPage({ slug }) {
   const moreLikeThis = related.filter((p) => p.id !== product.id).slice(0, 5)
   const colors = product.colors ?? []
   const chosenColor = color ?? colors[0] ?? ''
-  const photos = [product.image_url, ...(product.gallery ?? []).map((g) => g.url)].filter(Boolean)
+  const photos = photosForColour(product, chosenColor)
   const specRows = [product.material && { label: 'Material', value: product.material }, ...(product.specs ?? [])].filter(Boolean)
   const inTheBox = product.in_the_box ?? []
   const warrantyRows = [
@@ -116,7 +116,8 @@ function ProductDetailPage({ slug }) {
 
         <div className="mt-5 grid gap-8 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-14">
           <div className="relative mx-auto w-full max-w-sm min-w-0 self-start md:sticky md:top-44 md:max-w-none">
-            <Gallery photos={photos} name={product.name} />
+            {/* Keyed by colour so a new colour starts on its first photo. */}
+            <Gallery key={chosenColor} photos={photos} name={product.name} />
             {discount > 0 && (
               <span className="absolute top-3 left-3 rounded-md bg-sale px-2.5 py-1 text-xs font-bold text-white">-{discount}%</span>
             )}
@@ -343,6 +344,23 @@ function Description({ text }) {
       )}
     </div>
   )
+}
+
+// Photos for the chosen colour: that colour's photos first, then "any colour" ones.
+// Photos tagged with another of the product's colours are hidden. If no photo is
+// tagged with the chosen colour, every photo shows, as before.
+function photosForColour(product, colourName) {
+  const colourIds = product.color_ids ?? []
+  const chosenId = colourIds[(product.colors ?? []).indexOf(colourName)]
+  const all = [
+    { url: product.image_url, colorId: product.image_color_id },
+    ...(product.gallery ?? []).map((g) => ({ url: g.url, colorId: g.color_id })),
+  ].filter((p) => p.url)
+  // A tag for a colour the product no longer has counts as "any colour".
+  const tagOf = (p) => (colourIds.includes(p.colorId) ? p.colorId : null)
+  const own = all.filter((p) => chosenId && tagOf(p) === chosenId)
+  if (!own.length) return all.map((p) => p.url)
+  return [...own, ...all.filter((p) => !tagOf(p))].map((p) => p.url)
 }
 
 function Gallery({ photos, name }) {

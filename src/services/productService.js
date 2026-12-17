@@ -20,6 +20,7 @@ const EDITABLE_FIELDS = [
   'category_id',
   'image_url',
   'image_path',
+  'image_color_id',
   'gallery',
   'specs',
   'key_features',
@@ -30,6 +31,7 @@ const EDITABLE_FIELDS = [
   'video_url',
   'is_available',
   'is_featured',
+  'position',
   'status',
 ]
 
@@ -47,7 +49,8 @@ const discount = (p) => (p.compare_at_price > p.price ? (p.compare_at_price - p.
 const byName = (a, b) => a.name.localeCompare(b.name)
 
 const sorters = {
-  featured: (a, b) => Number(b.is_featured) - Number(a.is_featured) || byName(a, b),
+  // The owner's order (Admin → product → Position); 1 shows first.
+  featured: (a, b) => (a.position ?? Infinity) - (b.position ?? Infinity) || byName(a, b),
   newest: (a, b) => new Date(b.created_at) - new Date(a.created_at),
   'price-asc': (a, b) => a.price - b.price,
   'price-desc': (a, b) => b.price - a.price,
@@ -79,6 +82,17 @@ function normalize(p) {
 }
 
 // Demo mode: attach brand and colour names, as the database joins do.
+// Demo mode only: keep positions numbered 1..N in list order, like the database does.
+const byPosition = (list) => [...list].sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity))
+const renumber = (list) => list.map((p, i) => ({ ...p, position: i + 1 }))
+function moveTo(list, id, position) {
+  const ordered = byPosition(list)
+  const item = ordered.find((p) => p.id === id)
+  const rest = ordered.filter((p) => p.id !== id)
+  const index = Math.min(Math.max(Math.round(position) || 1, 1), ordered.length) - 1
+  return renumber([...rest.slice(0, index), item, ...rest.slice(index)])
+}
+
 function demoProducts() {
   const brands = Object.fromEntries(mockStore.brands.map((b) => [b.id, b.name]))
   const colors = Object.fromEntries(mockStore.colors.map((c) => [c.id, c.name]))
@@ -198,7 +212,9 @@ export async function createProduct(input) {
   if (!supabase) {
     const now = new Date().toISOString()
     const product = { image_url: null, image_path: null, ...values, color_ids: input.color_ids ?? [], id: crypto.randomUUID(), created_at: now, updated_at: now }
-    mockStore.setProducts([product, ...mockStore.products])
+    // New products go to the top (position 1), or to the position given.
+    const added = renumber([product, ...byPosition(mockStore.products)])
+    mockStore.setProducts(values.position ? moveTo(added, product.id, values.position) : added)
     return demoProducts().find((p) => p.id === product.id)
   }
 
@@ -224,6 +240,7 @@ export async function updateProduct(id, input) {
       ),
     )
     if (!updated) throw new Error('Product not found')
+    if ('position' in values) mockStore.setProducts(moveTo(mockStore.products, id, values.position))
     return demoProducts().find((p) => p.id === id)
   }
 
@@ -233,9 +250,24 @@ export async function updateProduct(id, input) {
   return getProductById(id)
 }
 
+// Saves a whole new shop order (Admin → Products → Arrange): every product id, first to last.
+export async function saveProductOrder(orderedIds) {
+  if (!supabase) {
+    const byId = new Map(mockStore.products.map((p) => [p.id, p]))
+    if (orderedIds.length !== byId.size || !orderedIds.every((id) => byId.has(id))) {
+      throw new Error('The list changed while you were arranging. Reload and try again.')
+    }
+    mockStore.setProducts(renumber(orderedIds.map((id) => byId.get(id))))
+    return
+  }
+
+  const { error } = await supabase.rpc('reorder_products', { ordered_ids: orderedIds })
+  if (error) throw error
+}
+
 export async function deleteProduct(product) {
   if (!supabase) {
-    mockStore.setProducts(mockStore.products.filter((p) => p.id !== product.id))
+    mockStore.setProducts(renumber(byPosition(mockStore.products.filter((p) => p.id !== product.id))))
   } else {
     const { error } = await supabase.from(TABLE).delete().eq('id', product.id)
     if (error) throw error
@@ -247,8 +279,11 @@ export async function deleteProduct(product) {
 // Copies a product as a draft. Photo files are shared, so the copy gets no image paths
 // (deleting the copy must not delete the original's files).
 export async function duplicateProduct(product) {
+  // The copy starts at the top (position 1), like any new product.
+  const original = { ...product }
+  delete original.position
   return createProduct({
-    ...product,
+    ...original,
     name: `${product.name} (copy)`,
     slug: `${product.slug}-copy`,
     image_path: null,

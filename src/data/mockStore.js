@@ -3,14 +3,17 @@ import { mockBrands, mockCategories, mockColors, mockProducts, mockTeam } from '
 // Editable in-browser catalogue for demo mode (no Supabase).
 // Admin changes are saved to localStorage so the storefront in the same
 // browser reflects them. Real deployments use Supabase instead.
-const STORAGE_KEY = 'demo-catalogue-v15'
+const STORAGE_KEY = 'demo-catalogue-v16'
 
 function seed() {
   return {
     categories: structuredClone(mockCategories),
     brands: structuredClone(mockBrands),
     colors: structuredClone(mockColors),
-    products: structuredClone(mockProducts),
+    // Shop order: featured first, then A–Z, numbered 1..N (like the live migration).
+    products: structuredClone(mockProducts)
+      .sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || a.name.localeCompare(b.name))
+      .map((p, i) => ({ ...p, position: i + 1 })),
     team: structuredClone(mockTeam),
   }
 }

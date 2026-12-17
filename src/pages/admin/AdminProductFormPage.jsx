@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Bold, Check, ExternalLink, Eye, Heading, List, PackageX, Pencil, Plus, Trash2 } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import { Field, PrefixInput, Select, TextInput, Toggle } from '@/components/admin/FormControls'
-import ImageUploader, { GalleryUploader } from '@/components/admin/ImageUploader'
+import ImageUploader, { GalleryUploader, PhotoColourSelect } from '@/components/admin/ImageUploader'
 import FormattedText from '@/components/product/FormattedText'
 import Spinner from '@/components/admin/Spinner'
 import CategoryOptions from '@/components/ui/CategoryOptions'
@@ -353,6 +353,9 @@ function ProductForm({ product }) {
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
   const bind = (key) => ({ value: form[key], onChange: (e) => set(key)(e.target.value), 'aria-invalid': Boolean(errors[key]) })
 
+  // The product's ticked colours, for the "colour in this photo" pickers.
+  const photoColours = form.color_ids.map((id) => colors.find((c) => c.id === id)).filter(Boolean)
+
   function handleNameChange(e) {
     const name = e.target.value
     setForm((f) => ({ ...f, name, slug: slugTouched ? f.slug : slugify(name) }))
@@ -544,7 +547,19 @@ function ProductForm({ product }) {
               </Select>
             </Field>
             <Toggle id="available" checked={form.is_available} onChange={set('is_available')} label="In stock" description="Off shows “Out of stock”." />
-            <Toggle id="featured" checked={form.is_featured} onChange={set('is_featured')} label="Featured" description="Listed first under Featured." />
+            <Toggle id="featured" checked={form.is_featured} onChange={set('is_featured')} label="Featured" description="Shown when customers filter by Featured." />
+            {product ? (
+              <Field
+                label="Position in shop"
+                htmlFor="position"
+                error={errors.position}
+                hint="1 shows first. Other products move to make room. To drag products into order, use Products → Arrange."
+              >
+                <TextInput id="position" type="number" inputMode="numeric" min="1" step="1" className="w-28" {...bind('position')} />
+              </Field>
+            ) : (
+              <p className="text-xs text-ink-subtle">New products appear first in the shop (position 1). Change the position after saving.</p>
+            )}
           </Section>
 
           <Section title="Colours">
@@ -552,15 +567,31 @@ function ProductForm({ product }) {
           </Section>
 
           <Section title="Media">
-            <ImageUploader url={form.image_url} onChange={handleImageChange} />
+            <div>
+              <ImageUploader url={form.image_url} onChange={handleImageChange} />
+              {form.image_url && (
+                <PhotoColourSelect
+                  value={form.image_color_id}
+                  onChange={set('image_color_id')}
+                  options={photoColours}
+                  label="Colour in the main photo"
+                />
+              )}
+            </div>
             <Field label={`More photos (optional, up to ${MAX_GALLERY_PHOTOS})`}>
               <GalleryUploader
                 photos={form.gallery}
                 onChange={set('gallery')}
                 onUploaded={(path) => setUploadedPaths((paths) => [...paths, path])}
                 max={MAX_GALLERY_PHOTOS}
+                colorOptions={photoColours}
               />
             </Field>
+            {photoColours.length >= 2 && (
+              <p className="text-xs text-ink-subtle">
+                Set the colour each photo shows. When a customer picks a colour, its photos come first and photos of other colours are hidden. “Any colour” photos always show.
+              </p>
+            )}
             <Field label="Video link (optional)" htmlFor="video" error={errors.video_url} hint={videoHint(form.video_url)}>
               <TextInput id="video" type="url" inputMode="url" placeholder="TikTok, YouTube, Instagram…" {...bind('video_url')} />
             </Field>
