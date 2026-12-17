@@ -4,6 +4,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "moku-grits",
   "compatibility_date": "2025-09-01",
+  // Only serve on mokugrits.com (set under Domains), not on *.workers.dev or preview addresses.
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "./dist",
     // Send unknown paths (e.g. /products/abc on refresh) to index.html so React Router handles them.
