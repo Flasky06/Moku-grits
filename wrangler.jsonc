@@ -1,0 +1,12 @@
+// Cloudflare Workers deploy settings (static site, no server code).
+// Cloudflare runs `npm run build`, then `npx wrangler deploy`, which uploads dist/.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "moku-grits",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./dist",
+    // Send unknown paths (e.g. /products/abc on refresh) to index.html so React Router handles them.
+    "not_found_handling": "single-page-application"
+  }
+}
