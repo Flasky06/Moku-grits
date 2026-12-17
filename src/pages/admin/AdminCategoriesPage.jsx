@@ -163,7 +163,7 @@ export default function AdminCategoriesPage() {
           onChange={(e) => setNewName(e.target.value)}
           placeholder="New category name"
           aria-label="New category name"
-          className="border-transparent bg-surface-input sm:flex-1"
+          className="sm:flex-1"
         />
         <div className="sm:w-64">
           <ParentSelect groups={groups} value={newParent} onChange={setNewParent} />

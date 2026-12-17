@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, CircleAlert, CircleCheck, CircleDashed, LayoutGrid, Plus, RotateCcw, TriangleAlert } from 'lucide-react'
+import { ArrowDownUp, ArrowRight, CircleAlert, CircleCheck, CircleDashed, ExternalLink, LayoutGrid, Plus, RotateCcw, TriangleAlert } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
 import PageHeader from '@/components/admin/PageHeader'
@@ -11,9 +11,16 @@ import StockStatus from '@/components/product/StockStatus'
 import { isSupabaseConfigured } from '@/config/env'
 import { mockStore } from '@/data/mockStore'
 import { clearCategoryCache } from '@/services/categoryService'
+import { useAuth } from '@/context/AuthContext'
 import { useAllProducts } from '@/hooks/useCatalogue'
 import { formatPrice } from '@/utils/format'
 import { isOutOfStock, summarizeInventory } from '@/utils/inventory'
+
+function greeting(hour) {
+  if (hour < 12) return 'Good morning'
+  if (hour < 17) return 'Good afternoon'
+  return 'Good evening'
+}
 
 function Panel({ title, action, children }) {
   return (
@@ -29,6 +36,11 @@ function Panel({ title, action, children }) {
 
 export default function AdminDashboardPage() {
   const { products, reload } = useAllProducts()
+  const { profile } = useAuth()
+  const firstName = (profile?.full_name || profile?.username || '').split(' ')[0]
+  // Read the clock once when the page opens.
+  const [now] = useState(() => new Date())
+  const today = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
   const [confirmReset, setConfirmReset] = useState(false)
   const stats = summarizeInventory(products)
 
@@ -39,12 +51,20 @@ export default function AdminDashboardPage() {
   return (
     <>
       <PageHeader
-        title="Dashboard"
-        description="An overview of your store"
+        title={`${greeting(now.getHours())}${firstName ? `, ${firstName}` : ''}`}
+        description={`${today} · Here’s how your shop looks today.`}
         actions={
-          <Button to="/admin/products/new" icon={Plus}>
-            Add product
-          </Button>
+          <>
+            <Button to="/admin/products/arrange" variant="secondary" icon={ArrowDownUp}>
+              Arrange
+            </Button>
+            <Button href="/" target="_blank" rel="noreferrer" variant="secondary" icon={ExternalLink}>
+              View store
+            </Button>
+            <Button to="/admin/products/new" icon={Plus}>
+              Add product
+            </Button>
+          </>
         }
       />
 

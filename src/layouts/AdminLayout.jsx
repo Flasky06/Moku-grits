@@ -9,13 +9,19 @@ import { useAuth } from '@/context/AuthContext'
 import { ROLES } from '@/services/authService'
 
 // `roles`: who sees the link. Matches the route guards in App.jsx.
-const navItems = [
-  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['admin', 'staff'] },
-  { to: '/admin/products', label: 'Products', icon: Package, roles: ['admin', 'staff'] },
-  { to: '/admin/categories', label: 'Categories', icon: FolderTree, roles: ['admin'] },
-  { to: '/admin/brands', label: 'Brands', icon: Tag, roles: ['admin'] },
-  { to: '/admin/colors', label: 'Colours', icon: Palette, roles: ['admin'] },
-  { to: '/admin/users', label: 'Team', icon: Users, roles: ['admin'] },
+// Grouped into sections; a section with no visible links (e.g. for staff) is hidden.
+const navSections = [
+  { title: null, items: [{ to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['admin', 'staff'] }] },
+  {
+    title: 'Catalogue',
+    items: [
+      { to: '/admin/products', label: 'Products', icon: Package, roles: ['admin', 'staff'] },
+      { to: '/admin/categories', label: 'Categories', icon: FolderTree, roles: ['admin'] },
+      { to: '/admin/brands', label: 'Brands', icon: Tag, roles: ['admin'] },
+      { to: '/admin/colors', label: 'Colours', icon: Palette, roles: ['admin'] },
+    ],
+  },
+  { title: 'Settings', items: [{ to: '/admin/users', label: 'Team', icon: Users, roles: ['admin'] }] },
 ]
 
 // `inDrawer`: the phone drawer already shows its own header, so skip the logo row there.
@@ -27,28 +33,44 @@ function Sidebar({ onNavigate, inDrawer = false }) {
   return (
     <div className="flex h-full flex-col">
       {!inDrawer && (
-        <Link to="/admin" onClick={onNavigate} className="flex h-16 items-center border-b border-border px-6">
-          <Logo className="h-9" />
-        </Link>
+        <>
+          <div className="brand-stripe h-1 shrink-0" aria-hidden="true" />
+          <Link to="/admin" onClick={onNavigate} className="flex h-20 shrink-0 items-center border-b border-border px-6">
+            <Logo className="h-11" />
+          </Link>
+        </>
       )}
 
-      <nav className="flex-1 space-y-1 p-4" aria-label="Admin">
-        {navItems.filter((item) => item.roles.includes(role)).map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                isActive ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-surface-raised hover:text-ink'
-              }`
-            }
-          >
-            <Icon className="size-[18px]" aria-hidden="true" />
-            {label}
-          </NavLink>
-        ))}
+      <nav className="flex-1 space-y-5 overflow-y-auto p-4" aria-label="Admin">
+        {navSections.map(({ title, items }) => {
+          const visible = items.filter((item) => item.roles.includes(role))
+          if (!visible.length) return null
+          return (
+            <div key={title ?? 'main'}>
+              {title && <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-widest text-ink-subtle uppercase">{title}</p>}
+              <div className="space-y-1">
+                {visible.map(({ to, label, icon: Icon, end }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    onClick={onNavigate}
+                    className={({ isActive }) =>
+                      `relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                        isActive
+                          ? 'bg-brand-soft font-semibold text-brand before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-brand'
+                          : 'text-ink-muted hover:bg-surface-raised hover:text-ink'
+                      }`
+                    }
+                  >
+                    <Icon className="size-[18px]" aria-hidden="true" />
+                    {label}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
+          )
+        })}
       </nav>
 
       <div className="space-y-3 border-t border-border p-4">
@@ -109,9 +131,11 @@ export default function AdminLayout() {
       </aside>
 
       {/* Mobile top bar + drawer */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface px-4 lg:hidden">
+      <header className="sticky top-0 z-30 border-b border-border bg-surface lg:hidden">
+        <div className="brand-stripe h-1" aria-hidden="true" />
+        <div className="flex h-14 items-center justify-between px-4">
         <Link to="/admin" aria-label={`${storeInfo.name} admin`}>
-          <Logo className="h-8" />
+          <Logo className="h-9" />
         </Link>
         <button
           type="button"
@@ -121,6 +145,7 @@ export default function AdminLayout() {
         >
           <Menu className="size-5" />
         </button>
+        </div>
       </header>
       {drawerOpen && (
         <Drawer title="Menu" onClose={closeDrawer} className="lg:hidden">

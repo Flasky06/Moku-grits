@@ -599,8 +599,9 @@ function ProductForm({ product }) {
         </div>
       </div>
 
-      <div className="mt-4 flex justify-end lg:hidden">
-        <Button type="submit" loading={saving} className="w-full sm:w-auto">
+      {/* Phones and tablets: the Save button stays at the bottom of the screen. */}
+      <div className="sticky bottom-0 z-20 -mx-4 mt-4 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
+        <Button type="submit" loading={saving} className="w-full">
           {product ? 'Save changes' : 'Create product'}
         </Button>
       </div>

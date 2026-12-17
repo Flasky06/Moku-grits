@@ -131,7 +131,7 @@ export default function NamedListManager({
           onChange={(e) => setNewName(e.target.value)}
           placeholder={`New ${lower} name`}
           aria-label={`New ${lower} name`}
-          className="border-transparent bg-surface-input sm:flex-1"
+          className="sm:flex-1"
         />
         <Button type="submit" icon={Plus} loading={busy && !pendingDelete} disabled={!newName.trim()}>
           Add

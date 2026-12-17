@@ -14,7 +14,7 @@ const sizes = {
   md: 'h-11 px-4 text-sm gap-2',
 }
 
-// Renders a <Link> when `to` is given, otherwise a <button>.
+// Renders a <Link> when `to` is given, an <a> when `href` is given, otherwise a <button>.
 export default function Button({ variant = 'primary', size = 'md', to, loading, icon: Icon, className = '', children, ...props }) {
   const classes = `inline-flex shrink-0 items-center justify-center rounded-xl font-semibold transition disabled:pointer-events-none disabled:opacity-50 ${variants[variant]} ${sizes[size]} ${className}`
   const content = (
@@ -29,6 +29,14 @@ export default function Button({ variant = 'primary', size = 'md', to, loading, 
       <Link to={to} className={classes} {...props}>
         {content}
       </Link>
+    )
+  }
+  // A plain link, e.g. to open the shop in a new tab.
+  if (props.href) {
+    return (
+      <a className={classes} {...props}>
+        {content}
+      </a>
     )
   }
 
