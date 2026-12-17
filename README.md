@@ -2,7 +2,7 @@
 
 Online shop and admin dashboard for **Moku Grits — Phones • Gadgets • Accessories**, Luthuli Street, Nairobi. Customers browse the catalogue and order on WhatsApp; the team manages products from the admin.
 
-**Stack:** React + Vite (JavaScript), Tailwind CSS v4, React Router, Lucide icons, Supabase (Postgres, Auth, Storage). Hosted on Vercel (Cloudflare Pages also supported).
+**Stack:** React + Vite (JavaScript), Tailwind CSS v4, React Router, Lucide icons, Supabase (Postgres, Auth, Storage). Hosted on Cloudflare Workers at [mokugrits.com](https://mokugrits.com).
 
 ## Store details
 
@@ -94,30 +94,12 @@ Usernames are stored in Supabase as internal addresses like `mokuna@users.mokugr
 
 ## Deployment
 
-### Vercel
+Live at **https://mokugrits.com** on Cloudflare Workers (static assets, free plan). The domain is registered with Cloudflare, and the GitHub repo is connected under **Workers & Pages → moku-grits**, so **every push to `main` builds and deploys automatically**.
 
-1. Push the project to GitHub (or GitLab/Bitbucket). `.env.local` is git-ignored, so your keys stay out of the repository.
-2. In Vercel: **Add New → Project → Import** the repository. [`vercel.json`](vercel.json) already sets the build command (`npm run build`), output folder (`dist`), page routing (so links like `/products/…` and `/admin` work on refresh) and long-term caching for built assets.
-3. Under **Environment Variables**, add:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY` — the publishable key
-   - optionally `VITE_WHATSAPP_NUMBER`, `VITE_STORE_NAME`, `VITE_CURRENCY`, `VITE_SUPABASE_STORAGE_BUCKET`
-4. **Deploy.** Every push to the main branch redeploys automatically.
-
-`VITE_*` values are built into the site, so after changing one in Vercel, redeploy for it to take effect.
-
-### Cloudflare Pages
-
-Free, including for a commercial shop.
-
-1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**, and pick the GitHub repo.
-2. Framework preset **React (Vite)** — or set build command `npm run build` and output directory `dist`.
-3. Under **Environment variables**, add the same `VITE_*` values as `.env.local` (Supabase URL and publishable key, bucket, store name, WhatsApp number, currency), then **Save and Deploy**.
-4. Your own domain: **Custom domains → Set up a domain**. If the domain's DNS is on Cloudflare it connects in one click; otherwise add the CNAME record it shows at your registrar. HTTPS is automatic.
-
-Every push to `main` redeploys. Changing an environment variable needs a redeploy (**Deployments → ⋯ → Retry deployment**), since the values are built into the site.
-
-Files Cloudflare uses: [`public/_redirects`](public/_redirects) (page links like `/products/…` load the app), [`public/_headers`](public/_headers) (caching) and [`.node-version`](.node-version) (Node 22 for the build).
+- **Build:** `npm run build`. **Deploy:** `npx wrangler deploy`, which reads [`wrangler.jsonc`](wrangler.jsonc). That file publishes `dist/`, sends unknown paths to the app (so `/products/…` and `/admin` work on refresh), and keeps the site off `*.workers.dev` and preview addresses.
+- **Build variables:** **moku-grits → Settings → Builds → Variables and secrets**, with the same `VITE_*` values as `.env.local`: Supabase URL and publishable key, bucket, store name, WhatsApp number, currency. They're built into the site, so after changing one, redeploy (**Deployments → ⋯ → Retry**) or push. Runtime "Variables and secrets" are not used.
+- **Domains:** `mokugrits.com` is a custom domain on the Worker. `www` has a proxied placeholder A record (`192.0.2.1`) plus the redirect rule **Redirect from WWW to root** (`https://www.mokugrits.com/*` → `https://mokugrits.com/${1}`, 301). **Always Use HTTPS** is on.
+- **Other files Cloudflare uses:** [`public/_headers`](public/_headers) (caching and security headers) and [`.node-version`](.node-version) (Node 22 for the build). Don't add a `public/_redirects` SPA rule: Workers rejects `/* /index.html 200` as an infinite loop, and `wrangler.jsonc` already handles it.
 
 ## Project structure
 

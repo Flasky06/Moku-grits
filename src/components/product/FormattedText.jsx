@@ -1,9 +1,42 @@
 // Renders product descriptions with light formatting, without any raw HTML:
-//   ## Heading        → heading
+//   ## Heading        → heading (a short line with no full stop that's followed
+//                       by more text, e.g. "Night Vision", also counts as one)
 //   - item / * item   → bullet list
 //   **bold**          → bold
 //   blank line        → new paragraph
-// Plain text with none of these shows exactly as typed.
+// A long paragraph typed as one block is split into short paragraphs of a few
+// sentences so it's easier to read, especially on phones. With `lead`, the
+// first paragraph is shown darker as an introduction.
+
+// Split after . ! or ? when the next sentence starts with a capital or a digit
+// (so "e.g. this" and "2.5mm" stay whole).
+const SENTENCE_END = /(?<=[.!?])\s+(?=[A-Z0-9"“(])/
+const LONG_PARAGRAPH = 320 // characters
+const TARGET_LENGTH = 220 // aim for paragraphs about this long
+
+// Short, title-like line: "Night Vision", "Motion Detection & Alerts".
+function looksLikeHeading(line) {
+  return line.length <= 70 && /^[A-Z0-9]/.test(line) && !/[.!?,;:]$/.test(line)
+}
+
+function splitLongParagraph(line) {
+  if (line.length <= LONG_PARAGRAPH) return [line]
+  const chunks = []
+  let current = ''
+  for (const sentence of line.split(SENTENCE_END)) {
+    current = current ? `${current} ${sentence}` : sentence
+    if (current.length >= TARGET_LENGTH) {
+      chunks.push(current)
+      current = ''
+    }
+  }
+  if (current) {
+    // Don't leave a short tail on its own.
+    if (chunks.length && current.length < TARGET_LENGTH / 2) chunks[chunks.length - 1] += ` ${current}`
+    else chunks.push(current)
+  }
+  return chunks
+}
 
 function inline(text) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
@@ -36,15 +69,35 @@ function toBlocks(text) {
       blocks.push({ type: 'paragraph', lines: [line] })
     }
   }
-  return blocks.filter((b) => b.type !== 'break')
+  return blocks
+    .filter((b) => b.type !== 'break')
+    .flatMap((b, i, all) => {
+      if (b.type !== 'paragraph' || !looksLikeHeading(b.lines[0])) return [b]
+      if (b.lines.length > 1) return [{ type: 'heading', text: b.lines[0] }, { type: 'paragraph', lines: b.lines.slice(1) }]
+      const next = all[i + 1]
+      return next && next.type !== 'heading' ? [{ type: 'heading', text: b.lines[0] }] : [b]
+    })
+    .flatMap((b) =>
+      b.type === 'paragraph' && b.lines.length === 1
+        ? splitLongParagraph(b.lines[0]).map((text) => ({ type: 'paragraph', lines: [text] }))
+        : [b],
+    )
 }
 
-export default function FormattedText({ text, className = '' }) {
+export default function FormattedText({ text, lead = false, className = '' }) {
   if (!text?.trim()) return null
 
+  const blocks = toBlocks(text)
+  // Keep the lead-in to one sentence: split it off a long first paragraph.
+  const first = blocks[0]
+  if (lead && first?.type === 'paragraph' && first.lines.length === 1 && first.lines[0].length > 160) {
+    const [opening, ...rest] = first.lines[0].split(SENTENCE_END)
+    if (rest.length) blocks.splice(0, 1, { type: 'paragraph', lines: [opening] }, { type: 'paragraph', lines: [rest.join(' ')] })
+  }
+
   return (
-    <div className={`space-y-3 leading-relaxed text-ink-muted ${className}`}>
-      {toBlocks(text).map((block, i) => {
+    <div className={`space-y-3.5 leading-relaxed text-ink-muted ${className}`}>
+      {blocks.map((block, i) => {
         if (block.type === 'heading') {
           return (
             <h3 key={i} className="pt-2 font-display text-base font-semibold text-ink first:pt-0">
@@ -62,7 +115,7 @@ export default function FormattedText({ text, className = '' }) {
           )
         }
         return (
-          <p key={i}>
+          <p key={i} className={lead && i === 0 ? 'text-[1.05rem] font-medium text-ink' : undefined}>
             {block.lines.map((line, j) => (
               <span key={j}>
                 {j > 0 && <br />}

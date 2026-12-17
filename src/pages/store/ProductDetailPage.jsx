@@ -224,7 +224,7 @@ function ProductDetailPage({ slug }) {
             {product.description && (
               <section>
                 <h2 className="text-xl font-bold tracking-tight">About this product</h2>
-                <FormattedText text={product.description} className="mt-4" />
+                <Description text={product.description} />
               </section>
             )}
             {hasDetails && (
@@ -242,7 +242,7 @@ function ProductDetailPage({ slug }) {
                       {inTheBox.map((item) => (
                         <li key={item} className="flex items-center gap-2.5 rounded-xl border border-border px-3.5 py-2.5">
                           <Package className="size-4 shrink-0 text-brand" aria-hidden="true" />
-                          {item}
+                          {capitalise(item)}
                         </li>
                       ))}
                     </ul>
@@ -312,6 +312,39 @@ function featureText(feature) {
 }
 
 // Main photo plus extra photos: swipe on phones, tap thumbnails anywhere.
+// "charging cable" → "Charging cable"; leaves "USB-C cable" or "iPhone case" alone.
+function capitalise(text) {
+  return /^[a-z][a-z]/.test(text) ? text[0].toUpperCase() + text.slice(1) : text
+}
+
+const LONG_DESCRIPTION = 700 // characters before "Read more" appears
+
+// Product description; very long ones start folded with a "Read more" button.
+function Description({ text }) {
+  const long = text.length > LONG_DESCRIPTION
+  const [open, setOpen] = useState(false)
+  const folded = long && !open
+  return (
+    <div className="mt-4">
+      <div className={folded ? 'relative max-h-72 overflow-hidden' : undefined}>
+        <FormattedText text={text} lead />
+        {folded && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white" aria-hidden="true" />}
+      </div>
+      {long && (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
+        >
+          {open ? 'Show less' : 'Read more'}
+          <ChevronRight className={`size-4 transition ${open ? '-rotate-90' : 'rotate-90'}`} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  )
+}
+
 function Gallery({ photos, name }) {
   const trackRef = useRef(null)
   const [active, setActive] = useState(0)
