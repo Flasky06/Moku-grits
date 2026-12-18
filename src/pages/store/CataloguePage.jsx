@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import Seo from '@/components/seo/Seo'
 import { SearchX, SlidersHorizontal, X } from 'lucide-react'
 import ProductGrid, { ProductGridSkeleton } from '@/components/product/ProductGrid'
 import ShopFilters from '@/components/product/ShopFilters'
@@ -99,9 +100,21 @@ export default function CataloguePage() {
   const title = category?.name ?? (query ? `Results for “${query}”` : 'Shop')
   const hasFilters = query || category || selectedBrands.length || min != null || max != null
   const waitingForCategories = categorySlug && !categories.length
+  // The home page and each category are worth indexing; searches and filtered views aren't.
+  const indexable = !query && !selectedBrands.length && min == null && max == null && (!categorySlug || category)
 
   return (
     <Container className="py-6 sm:py-8">
+      <Seo
+        title={category?.name ?? (query ? title : null)}
+        description={
+          category
+            ? `Shop ${category.name.toLowerCase()} at Moku Grits, Nairobi. Free delivery in the CBD, cash on delivery. Order on WhatsApp.`
+            : undefined
+        }
+        path={category ? `/?category=${category.slug}` : '/'}
+        noindex={!indexable}
+      />
       <h1 className="sr-only">{title}</h1>
 
       <div className="grid gap-8 lg:grid-cols-[250px_1fr]">

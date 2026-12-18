@@ -5,7 +5,17 @@
     <link rel="icon" type="image/png" href="/brand/logo-mark.png" />
     <link rel="apple-touch-icon" href="/brand/logo-mark.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="Moku Grits — phones, gadgets and accessories on Luthuli Street, Nairobi. Order on WhatsApp." />
+    <meta name="description" content="Moku Grits — phones, gadgets and accessories at Luthuli Junction, Nairobi. Free delivery in the CBD, cash on delivery. Order on WhatsApp." />
+    <link rel="canonical" href="https://mokugrits.com/" />
+    <!-- Link previews (WhatsApp, Facebook, X). Product pages get their own at build and in the app. -->
+    <meta property="og:site_name" content="Moku Grits" />
+    <meta property="og:locale" content="en_KE" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Moku Grits — Phones, Gadgets &amp; Accessories in Nairobi" />
+    <meta property="og:description" content="Moku Grits — phones, gadgets and accessories at Luthuli Junction, Nairobi. Free delivery in the CBD, cash on delivery. Order on WhatsApp." />
+    <meta property="og:image" content="https://mokugrits.com/brand/logo-stacked.png" />
+    <meta property="og:url" content="https://mokugrits.com/" />
+    <meta name="twitter:card" content="summary" />
     <meta name="theme-color" content="#1f6b96" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,7 +23,33 @@
       href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <title>Moku Grits</title>
+    <title>Moku Grits — Phones, Gadgets &amp; Accessories in Nairobi</title>
+    <!-- The shop itself, for Google (address, hours, phone). Keep in step with src/config/store.js. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ElectronicsStore",
+        "name": "Moku Grits",
+        "url": "https://mokugrits.com/",
+        "logo": "https://mokugrits.com/brand/logo-stacked.png",
+        "image": "https://mokugrits.com/brand/logo-stacked.png",
+        "description": "Phones, gadgets and accessories in Nairobi. Free delivery in the CBD, cash on delivery. Order on WhatsApp.",
+        "telephone": "+254790050810",
+        "email": "mokugrits@gmail.com",
+        "priceRange": "KES",
+        "currenciesAccepted": "KES",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Obama Business Center, Shop No. 5, Munyu Road, Luthuli Junction",
+          "addressLocality": "Nairobi",
+          "addressCountry": "KE"
+        },
+        "openingHoursSpecification": [
+          { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "08:30", "closes": "21:30" },
+          { "@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "09:00", "closes": "19:00" }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -12,7 +12,9 @@ import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
 import EmptyState from '@/components/ui/EmptyState'
 import FormattedText from '@/components/product/FormattedText'
 import { storeInfo } from '@/config/store'
+import Seo from '@/components/seo/Seo'
 import { useCategories, useProduct, useProducts } from '@/hooks/useCatalogue'
+import { productDescription, productJsonLd } from '@/seo/meta'
 import { formatPrice } from '@/utils/format'
 import { ACCENT, accentAt } from '@/utils/accents'
 import { discountPercent } from '@/utils/catalogue'
@@ -49,6 +51,7 @@ function ProductDetailPage({ slug }) {
   if (!product) {
     return (
       <Container className="py-16">
+        <Seo title="Product not found" noindex />
         <EmptyState
           icon={PackageX}
           title="Product not found"
@@ -85,6 +88,14 @@ function ProductDetailPage({ slug }) {
 
   return (
     <>
+      <Seo
+        title={product.name}
+        description={productDescription(product)}
+        image={product.image_url || undefined}
+        path={`/products/${product.slug}`}
+        type="product"
+        jsonLd={productJsonLd(product)}
+      />
       <Container className="pt-6 pb-28 sm:pt-8 md:pb-12">
         {/* Shop and each category link get one of the logo colours. */}
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-ink-subtle">
