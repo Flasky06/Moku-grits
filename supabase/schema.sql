@@ -13,7 +13,7 @@
 --   • products, linked to a category, a brand and any number of colours
 --   • team accounts that sign in with a USERNAME and password. Two roles:
 --       admin – everything, including categories, brands, colours and team accounts
---       staff – add and edit products
+--       staff – add and edit products; add (not rename or delete) categories, brands and colours
 --   • Row Level Security enforcing those roles
 --   • the public "product-images" storage bucket
 --
@@ -485,7 +485,7 @@ create policy "Admins update profiles"
   using (public.is_admin())
   with check (public.is_admin());
 
--- categories: everyone reads; admins write.
+-- categories: everyone reads; the team adds; only admins rename or delete.
 create policy "Categories are public"
   on public.categories for select
   using (true);
@@ -496,7 +496,12 @@ create policy "Admins manage categories"
   using (public.is_admin())
   with check (public.is_admin());
 
--- brands: everyone reads; admins write.
+create policy "Team adds categories"
+  on public.categories for insert
+  to authenticated
+  with check (public.is_team_member());
+
+-- brands: everyone reads; the team adds; only admins rename or delete.
 create policy "Brands are public"
   on public.brands for select
   using (true);
@@ -507,7 +512,12 @@ create policy "Admins manage brands"
   using (public.is_admin())
   with check (public.is_admin());
 
--- colors: everyone reads; admins write.
+create policy "Team adds brands"
+  on public.brands for insert
+  to authenticated
+  with check (public.is_team_member());
+
+-- colors: everyone reads; the team adds; only admins rename or delete.
 create policy "Colours are public"
   on public.colors for select
   using (true);
@@ -517,6 +527,11 @@ create policy "Admins manage colours"
   to authenticated
   using (public.is_admin())
   with check (public.is_admin());
+
+create policy "Team adds colours"
+  on public.colors for insert
+  to authenticated
+  with check (public.is_team_member());
 
 -- products: everyone reads active products; the team also sees drafts.
 -- Staff and admins add and edit; only admins delete.

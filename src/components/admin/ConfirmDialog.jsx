@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import Button from '@/components/admin/Button'
 
-export default function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', loading, onConfirm, onCancel }) {
+export default function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', confirmVariant = 'danger', loading, onConfirm, onCancel }) {
   const cancelRef = useRef(null)
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export default function ConfirmDialog({ open, title, message, confirmLabel = 'De
           <Button ref={cancelRef} variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="danger" loading={loading} onClick={onConfirm}>
+          <Button variant={confirmVariant} loading={loading} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </div>

@@ -224,6 +224,66 @@ export async function createProduct(input) {
   return getProductById(data.id)
 }
 
+/**
+ * Adds many products at once (Admin → Products → Import). They are saved together:
+ * if one can't be saved, none are. Returns their ids, and `colorsSaved: false` if the
+ * products were saved but linking their colours failed.
+ */
+export async function createProducts(inputs) {
+  const taken = await takenSlugs()
+  const rows = inputs.map((input) => {
+    const values = pickEditable(input)
+    values.slug = uniqueSlug(values.name, taken)
+    taken.push(values.slug)
+    return values
+  })
+
+  if (!supabase) {
+    const now = new Date().toISOString()
+    const added = rows.map((values, i) => ({
+      image_url: null,
+      image_path: null,
+      ...values,
+      color_ids: inputs[i].color_ids ?? [],
+      id: crypto.randomUUID(),
+      created_at: now,
+      updated_at: now,
+    }))
+    mockStore.setProducts(renumber([...byPosition(mockStore.products), ...added]))
+    return { ids: added.map((p) => p.id), colorsSaved: true }
+  }
+
+  const { data, error } = await supabase.from(TABLE).insert(rows).select('id, slug')
+  if (error) throw error
+
+  const idBySlug = Object.fromEntries(data.map((r) => [r.slug, r.id]))
+  const links = rows.flatMap((r, i) =>
+    (inputs[i].color_ids ?? []).map((color_id, position) => ({ product_id: idBySlug[r.slug], color_id, position })),
+  )
+  const { error: colorError } = links.length ? await supabase.from('product_colors').insert(links) : {}
+  return { ids: data.map((r) => r.id), colorsSaved: !colorError }
+}
+
+// Undo for an import: deletes the given products (admins only), photos included.
+export async function deleteProductsById(ids) {
+  const wanted = new Set(ids)
+  for (const product of await getAllProducts()) if (wanted.has(product.id)) await deleteProduct(product)
+}
+
+// Shows several drafts in the shop at once.
+export async function activateProducts(ids) {
+  if (!supabase) {
+    const wanted = new Set(ids)
+    mockStore.setProducts(mockStore.products.map((p) => (wanted.has(p.id) ? { ...p, status: 'active' } : p)))
+    return
+  }
+  // In batches, as the ids travel in the request address.
+  for (let i = 0; i < ids.length; i += 100) {
+    const { error } = await supabase.from(TABLE).update({ status: 'active' }).in('id', ids.slice(i, i + 100))
+    if (error) throw error
+  }
+}
+
 export async function updateProduct(id, input) {
   const values = pickEditable(input)
   if ('slug' in values || 'name' in values) {

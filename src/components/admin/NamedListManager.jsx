@@ -6,10 +6,11 @@ import { TextInput } from '@/components/admin/FormControls'
 import PageHeader from '@/components/admin/PageHeader'
 import Spinner from '@/components/admin/Spinner'
 import EmptyState from '@/components/ui/EmptyState'
+import { useAuth } from '@/context/AuthContext'
 
 const iconButton = 'flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-raised hover:text-ink'
 
-function Row({ item, count, noun, onRename, onDelete, busy }) {
+function Row({ item, count, noun, canManage, onRename, onDelete, busy }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(item.name)
 
@@ -48,17 +49,22 @@ function Row({ item, count, noun, onRename, onDelete, busy }) {
           {count} {count === 1 ? 'product' : 'products'}
         </p>
       </div>
-      <button type="button" onClick={() => setEditing(true)} className={iconButton} aria-label={`Rename ${item.name}`}>
-        <Pencil className="size-4" />
-      </button>
-      <button type="button" onClick={() => onDelete(item)} className={`${iconButton} hover:text-danger`} aria-label={`Delete ${item.name}`}>
-        <Trash2 className="size-4" />
-      </button>
+      {canManage && (
+        <>
+          <button type="button" onClick={() => setEditing(true)} className={iconButton} aria-label={`Rename ${item.name}`}>
+            <Pencil className="size-4" />
+          </button>
+          <button type="button" onClick={() => onDelete(item)} className={`${iconButton} hover:text-danger`} aria-label={`Delete ${item.name}`}>
+            <Trash2 className="size-4" />
+          </button>
+        </>
+      )}
     </div>
   )
 }
 
 // Admin page for a simple A–Z name list (brands, colours): add, search, rename, delete.
+// Staff can add; only admins see rename and delete.
 //   counts:        { [id]: number of products using it }
 //   blockInUse:    true → items used by products can't be deleted (brands)
 //   deleteMessage: (item, count) → confirm text when deleting is allowed
@@ -78,6 +84,7 @@ export default function NamedListManager({
   rename,
   remove,
 }) {
+  const { isAdmin } = useAuth()
   const [newName, setNewName] = useState('')
   const [search, setSearch] = useState('')
   const [pendingDelete, setPendingDelete] = useState(null)
@@ -172,6 +179,7 @@ export default function NamedListManager({
                 item={item}
                 count={counts[item.id] ?? 0}
                 noun={noun}
+                canManage={isAdmin}
                 onRename={(x, name) => run(() => rename(x.id, name))}
                 onDelete={requestDelete}
                 busy={busy}

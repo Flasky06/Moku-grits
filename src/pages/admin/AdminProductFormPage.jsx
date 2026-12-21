@@ -287,13 +287,9 @@ function ColorPicker({ colors, selected, onChange, isAdmin }) {
       )}
       <p className="mt-2 text-xs text-ink-subtle">
         Optional. Tick one or more; customers pick one and it’s added to their WhatsApp order.{' '}
-        {isAdmin ? (
-          <Link to="/admin/colors" className="text-brand hover:underline">
-            Add or rename colours
-          </Link>
-        ) : (
-          'Missing a colour? Ask an admin to add it.'
-        )}
+        <Link to="/admin/colors" className="text-brand hover:underline">
+          {isAdmin ? 'Add or rename colours' : 'Add a colour'}
+        </Link>
       </p>
     </div>
   )
@@ -462,13 +458,9 @@ function ProductForm({ product }) {
                 htmlFor="brand"
                 error={errors.brand_id}
                 hint={
-                  role === 'admin' ? (
-                    <Link to="/admin/brands" className="text-brand hover:underline">
-                      Add or rename brands
-                    </Link>
-                  ) : (
-                    'Missing a brand? Ask an admin to add it.'
-                  )
+                  <Link to="/admin/brands" className="text-brand hover:underline">
+                    {role === 'admin' ? 'Add or rename brands' : 'Add a brand'}
+                  </Link>
                 }
               >
                 <Select id="brand" {...bind('brand_id')}>

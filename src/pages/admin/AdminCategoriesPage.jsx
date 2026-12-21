@@ -7,6 +7,7 @@ import { Select, TextInput } from '@/components/admin/FormControls'
 import PageHeader from '@/components/admin/PageHeader'
 import Spinner from '@/components/admin/Spinner'
 import EmptyState from '@/components/ui/EmptyState'
+import { useAuth } from '@/context/AuthContext'
 import { useAllProducts, useCategories } from '@/hooks/useCatalogue'
 import { createCategory, deleteCategory, updateCategory } from '@/services/categoryService'
 import { buildCategoryTree, childrenOf, topLevel } from '@/utils/categories'
@@ -29,7 +30,8 @@ function ParentSelect({ groups, value, onChange, excludeId, className = '' }) {
   )
 }
 
-function CategoryRow({ category, count, depth, groups, canMove, onSave, onDelete, busy }) {
+// `canManage`: admins can rename, move and delete; staff only add.
+function CategoryRow({ category, count, depth, groups, canMove, canManage, onSave, onDelete, busy }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(category.name)
   const [parentId, setParentId] = useState(category.parent_id ?? '')
@@ -74,17 +76,22 @@ function CategoryRow({ category, count, depth, groups, canMove, onSave, onDelete
           {count} {count === 1 ? 'product' : 'products'}
         </Link>
       </div>
-      <button type="button" onClick={() => setEditing(true)} className={iconButton} aria-label={`Edit ${category.name}`}>
-        <Pencil className="size-4" />
-      </button>
-      <button type="button" onClick={() => onDelete(category)} className={`${iconButton} hover:text-danger`} aria-label={`Delete ${category.name}`}>
-        <Trash2 className="size-4" />
-      </button>
+      {canManage && (
+        <>
+          <button type="button" onClick={() => setEditing(true)} className={iconButton} aria-label={`Edit ${category.name}`}>
+            <Pencil className="size-4" />
+          </button>
+          <button type="button" onClick={() => onDelete(category)} className={`${iconButton} hover:text-danger`} aria-label={`Delete ${category.name}`}>
+            <Trash2 className="size-4" />
+          </button>
+        </>
+      )}
     </div>
   )
 }
 
 export default function AdminCategoriesPage() {
+  const { isAdmin } = useAuth()
   const { categories, loading, reload } = useCategories()
   const { products } = useAllProducts()
   const [newName, setNewName] = useState('')
@@ -195,6 +202,7 @@ export default function AdminCategoriesPage() {
                 depth={0}
                 groups={groups}
                 canMove={!group.children.length}
+                canManage={isAdmin}
                 onSave={handleSave}
                 onDelete={requestDelete}
                 busy={busy}
@@ -207,6 +215,7 @@ export default function AdminCategoriesPage() {
                   depth={1}
                   groups={groups}
                   canMove
+                  canManage={isAdmin}
                   onSave={handleSave}
                   onDelete={requestDelete}
                   busy={busy}

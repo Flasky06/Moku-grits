@@ -6,7 +6,7 @@ import { mockStore } from '@/data/mockStore'
 // rules in the database (is_admin / is_team_member in schema.sql).
 export const ROLES = {
   admin: { label: 'Admin', description: 'Everything, including team accounts' },
-  staff: { label: 'Staff', description: 'Add and edit products' },
+  staff: { label: 'Staff', description: 'Add and edit products; add categories, brands and colours' },
 }
 
 // Supabase logins are email-based, so usernames map to an internal address that is never

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowDownUp, CircleAlert, CircleCheck, CircleDashed, Copy, LayoutGrid, Package, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDownUp, CircleAlert, CircleCheck, CircleDashed, Copy, FileSpreadsheet, ImagePlus, LayoutGrid, Package, Pencil, Plus, Trash2 } from 'lucide-react'
 import { StatusBadge } from '@/components/admin/Badges'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
@@ -16,7 +16,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import SearchInput from '@/components/ui/SearchInput'
 import { useAuth } from '@/context/AuthContext'
 import { useAllProducts, useCategories } from '@/hooks/useCatalogue'
-import { deleteProduct, duplicateProduct } from '@/services/productService'
+import { activateProducts, deleteProduct, duplicateProduct } from '@/services/productService'
 import { withDescendants } from '@/utils/categories'
 import { formatPrice } from '@/utils/format'
 import { isOutOfStock, summarizeInventory } from '@/utils/inventory'
@@ -48,6 +48,19 @@ function RowActions({ product, onDuplicate, onDelete, busy }) {
   )
 }
 
+// Tick box for making several drafts active at once (Drafts view only).
+function PickBox({ product, picked, onToggle }) {
+  return (
+    <input
+      type="checkbox"
+      checked={picked}
+      onChange={() => onToggle(product.id)}
+      aria-label={`Select ${product.name}`}
+      className="size-5 shrink-0 cursor-pointer accent-brand"
+    />
+  )
+}
+
 export default function AdminProductsPage() {
   const { isAdmin } = useAuth()
   const [params, setParams] = useSearchParams()
@@ -57,6 +70,9 @@ export default function AdminProductsPage() {
   const [pendingDelete, setPendingDelete] = useState(null)
   const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState('')
+  const [picked, setPicked] = useState(() => new Set()) // ids of ticked drafts
+  const [confirmActivate, setConfirmActivate] = useState(false)
+  const [activating, setActivating] = useState(false)
 
   const { products, loading, reload } = useAllProducts()
   const { categories } = useCategories()
@@ -73,6 +89,36 @@ export default function AdminProductsPage() {
       (!categoryId || (categoryId === 'none' ? !p.category_id : categoryIds.includes(p.category_id))) &&
       (!term || p.name.toLowerCase().includes(term)),
   )
+
+  // Ticks only count for drafts on screen, so a hidden one is never made active by accident.
+  const picking = view === 'draft' && visible.length > 0
+  const pickedNow = picking ? visible.filter((p) => picked.has(p.id)) : []
+  const pickedWithoutPhoto = pickedNow.filter((p) => !p.image_url).length
+  const allPicked = picking && pickedNow.length === visible.length
+  const needPhoto = products.filter((p) => !p.image_url).length
+
+  function togglePick(id) {
+    setPicked((current) => {
+      const next = new Set(current)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  }
+
+  async function handleActivate() {
+    setActivating(true)
+    setError('')
+    try {
+      await activateProducts(pickedNow.map((p) => p.id))
+      setPicked(new Set())
+      reload()
+    } catch (err) {
+      setError(err.message || 'Could not make them active. Please try again.')
+    } finally {
+      setActivating(false)
+      setConfirmActivate(false)
+    }
+  }
 
   function setParam(key, value) {
     setParams(
@@ -123,6 +169,9 @@ export default function AdminProductsPage() {
             <Button to="/admin/products/arrange" variant="secondary" icon={ArrowDownUp}>
               Arrange
             </Button>
+            <Button to="/admin/products/import" variant="secondary" icon={FileSpreadsheet}>
+              Import
+            </Button>
             <Button to="/admin/products/new" icon={Plus}>
               Add product
             </Button>
@@ -160,6 +209,33 @@ export default function AdminProductsPage() {
         </p>
       )}
 
+      {needPhoto > 0 && (
+        <Link
+          to="/admin/products/photos"
+          className="mt-4 flex items-center gap-2 rounded-xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand hover:underline"
+        >
+          <ImagePlus className="size-4 shrink-0" aria-hidden="true" />
+          {needPhoto} {needPhoto === 1 ? 'product needs' : 'products need'} a photo. Add photos
+        </Link>
+      )}
+
+      {picking && (
+        <div className="sticky top-18 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-3 shadow-card lg:top-4">
+          <label className="flex cursor-pointer items-center gap-3 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={allPicked}
+              onChange={() => setPicked(allPicked ? new Set() : new Set(visible.map((p) => p.id)))}
+              className="size-5 cursor-pointer accent-brand"
+            />
+            {pickedNow.length ? `${pickedNow.length} selected` : 'Select all drafts'}
+          </label>
+          <Button size="sm" icon={CircleCheck} disabled={!pickedNow.length} onClick={() => setConfirmActivate(true)}>
+            Make active
+          </Button>
+        </div>
+      )}
+
       <div className="mt-4">
         {loading && !products.length ? (
           <div className="flex justify-center py-20">
@@ -178,7 +254,9 @@ export default function AdminProductsPage() {
             <table className="hidden w-full text-sm xl:table">
               <thead>
                 <tr className="border-b border-border text-left text-[11px] font-semibold tracking-wider text-ink-subtle uppercase">
-                  <th className="w-14 py-3.5 pl-5 text-center" title="Position in shop (1 shows first)">#</th>
+                  <th className="w-14 py-3.5 pl-5 text-center" title={picking ? undefined : 'Position in shop (1 shows first)'}>
+                    {picking ? <span className="sr-only">Select</span> : '#'}
+                  </th>
                   <th className="px-3 py-3.5">Product</th>
                   <th className="px-3 py-3.5">Status</th>
                   <th className="px-3 py-3.5">Stock</th>
@@ -189,7 +267,9 @@ export default function AdminProductsPage() {
               <tbody className="divide-y divide-border">
                 {visible.map((p) => (
                   <tr key={p.id} className="hover:bg-surface-muted/60">
-                    <td className="py-3 pl-5 text-center font-semibold text-ink-subtle tabular-nums">{p.position}</td>
+                    <td className="py-3 pl-5 text-center font-semibold text-ink-subtle tabular-nums">
+                      {picking ? <PickBox product={p} picked={picked.has(p.id)} onToggle={togglePick} /> : p.position}
+                    </td>
                     <td className="px-3 py-3">
                       <Link to={`/admin/products/${p.id}`} className="flex items-center gap-3.5">
                         <ProductImage src={p.image_url} alt="" className="size-12 shrink-0 rounded-xl border border-border" />
@@ -218,6 +298,7 @@ export default function AdminProductsPage() {
             <ul className="divide-y divide-border xl:hidden">
               {visible.map((p) => (
                 <li key={p.id} className="flex items-center gap-3 p-3">
+                  {picking && <PickBox product={p} picked={picked.has(p.id)} onToggle={togglePick} />}
                   <Link to={`/admin/products/${p.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                     <ProductImage src={p.image_url} alt="" className="size-14 shrink-0 rounded-xl border border-border" />
                     <span className="min-w-0 flex-1">
@@ -239,6 +320,21 @@ export default function AdminProductsPage() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmActivate}
+        title={`Make ${pickedNow.length} ${pickedNow.length === 1 ? 'product' : 'products'} active?`}
+        message={
+          pickedWithoutPhoto
+            ? `Customers will see them straight away. ${pickedWithoutPhoto} of them ${pickedWithoutPhoto === 1 ? 'has' : 'have'} no photo yet.`
+            : 'Customers will see them straight away.'
+        }
+        confirmLabel="Make active"
+        confirmVariant="primary"
+        loading={activating}
+        onConfirm={handleActivate}
+        onCancel={() => setConfirmActivate(false)}
+      />
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}

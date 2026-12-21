@@ -2,7 +2,14 @@ const MAX_SIZE = 1200
 const QUALITY = 0.85
 
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+// Returns an error message for files we can't accept, or null.
+export function fileProblem(file) {
+  if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) return 'Use JPG, PNG or WebP images.'
+  if (file.size > MAX_UPLOAD_BYTES) return 'Each image must be smaller than 10 MB.'
+  return null
+}
 
 // Downscales large photos to at most 1200px and re-encodes as WebP before upload.
 // Keeps storage small and pages fast; falls back to the original file if anything fails.

@@ -52,7 +52,7 @@ Passwords are **not** stored in this repository. The admin sets and resets passw
 | Role  | Can do |
 | ----- | ------ |
 | Admin | Everything: products (including delete), categories and team accounts |
-| Staff | Add and edit products |
+| Staff | Add and edit products, import from Excel, add categories, brands and colours (no renaming or deleting) |
 
 **Team accounts:** Admin → **Team** → *Create an account* (name, username, password, role). The login details are shown once so you can pass them on. From the same page the admin can change a role, reset a password (**Password** button — also for your own account), switch an account off, or delete it. There is no self sign-up.
 
@@ -67,6 +67,7 @@ where email = 'mokuna@users.mokugrits.local';
 ### Managing the shop
 
 - **Products** — name, brand, category, description, price, optional *was price* for discounts, in stock / out of stock, Active or Draft, Featured, a main photo, up to 7 extra photos and an optional TikTok / YouTube / Instagram / Facebook video link.
+- **Import from Excel** (Products → Import) — download the template, fill in up to 100 products and upload it. Brands, categories and colours must already exist. Everything is checked before saving, and products arrive as drafts at the end of the shop. Then use **Needs photo** to add photos, and tick drafts to make several active at once.
 - **Product details** (all optional):
   - **Key features** — up to 6 short points, one per line, shown beside the price. Text before a colon shows in bold (e.g. *Battery: Up to 18 hours*).
   - **Description** with light formatting: `## Heading`, `- bullet point`, `**bold**`. Put key features as bullets. Use *Preview* to check it.

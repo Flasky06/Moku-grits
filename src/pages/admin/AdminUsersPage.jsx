@@ -133,7 +133,7 @@ export default function AdminUsersPage() {
 
   return (
     <>
-      <PageHeader title="Team" description="Create accounts and set passwords. Admins manage everything; staff add and edit products." />
+      <PageHeader title="Team" description="Create accounts and set passwords. Admins manage everything; staff add and edit products, and add categories, brands and colours." />
 
       <form onSubmit={handleCreate} className="rounded-2xl border border-border bg-surface p-5 shadow-card">
         <h2 className="mb-4 text-sm font-semibold">Create an account</h2>

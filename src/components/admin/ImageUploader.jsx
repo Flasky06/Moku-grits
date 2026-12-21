@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { ImagePlus, LoaderCircle, Plus, Trash2, Upload, X } from 'lucide-react'
 import ProductImage from '@/components/product/ProductImage'
 import { uploadProductImage } from '@/services/storageService'
-import { ACCEPTED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from '@/utils/image'
+import { ACCEPTED_IMAGE_TYPES, fileProblem } from '@/utils/image'
 
 // "Which colour is in this photo?" Only shown when the product has 2+ colours.
 // `options` are the product's colours as [{ id, name }]; '' means any colour.
@@ -26,13 +26,6 @@ export function PhotoColourSelect({ value, onChange, options, label, compact = f
       ))}
     </select>
   )
-}
-
-// Returns an error message for files we can't accept, or null.
-function fileProblem(file) {
-  if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) return 'Use JPG, PNG or WebP images.'
-  if (file.size > MAX_UPLOAD_BYTES) return 'Each image must be smaller than 10 MB.'
-  return null
 }
 
 // Extra photos shown after the main one. Uploads on selection (several at once) and

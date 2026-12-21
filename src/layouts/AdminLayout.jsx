@@ -16,9 +16,9 @@ const navSections = [
     title: 'Catalogue',
     items: [
       { to: '/admin/products', label: 'Products', icon: Package, roles: ['admin', 'staff'] },
-      { to: '/admin/categories', label: 'Categories', icon: FolderTree, roles: ['admin'] },
-      { to: '/admin/brands', label: 'Brands', icon: Tag, roles: ['admin'] },
-      { to: '/admin/colors', label: 'Colours', icon: Palette, roles: ['admin'] },
+      { to: '/admin/categories', label: 'Categories', icon: FolderTree, roles: ['admin', 'staff'] },
+      { to: '/admin/brands', label: 'Brands', icon: Tag, roles: ['admin', 'staff'] },
+      { to: '/admin/colors', label: 'Colours', icon: Palette, roles: ['admin', 'staff'] },
     ],
   },
   { title: 'Settings', items: [{ to: '/admin/users', label: 'Team', icon: Users, roles: ['admin'] }] },
