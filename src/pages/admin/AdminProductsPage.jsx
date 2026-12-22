@@ -6,11 +6,11 @@ import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
 import { Select } from '@/components/admin/FormControls'
 import PageHeader from '@/components/admin/PageHeader'
+import { PriceEdit, StockSwitch } from '@/components/admin/QuickEdit'
 import Spinner from '@/components/admin/Spinner'
 import StatCard from '@/components/admin/StatCard'
 import { ACCENT } from '@/utils/accents'
 import ProductImage from '@/components/product/ProductImage'
-import StockStatus from '@/components/product/StockStatus'
 import CategoryOptions from '@/components/ui/CategoryOptions'
 import EmptyState from '@/components/ui/EmptyState'
 import SearchInput from '@/components/ui/SearchInput'
@@ -18,7 +18,6 @@ import { useAuth } from '@/context/AuthContext'
 import { useAllProducts, useCategories } from '@/hooks/useCatalogue'
 import { activateProducts, deleteProduct, duplicateProduct } from '@/services/productService'
 import { withDescendants } from '@/utils/categories'
-import { formatPrice } from '@/utils/format'
 import { isOutOfStock, summarizeInventory } from '@/utils/inventory'
 
 const VIEW_FILTERS = {
@@ -283,9 +282,11 @@ export default function AdminProductsPage() {
                       <StatusBadge status={p.status} />
                     </td>
                     <td className="px-3 py-3">
-                      <StockStatus product={p} variant="pill" />
+                      <StockSwitch key={p.id} product={p} onSaved={reload} />
                     </td>
-                    <td className="px-3 py-3 font-semibold whitespace-nowrap tabular-nums">{formatPrice(p.price)}</td>
+                    <td className="px-3 py-3">
+                      <PriceEdit key={p.id} product={p} onSaved={reload} />
+                    </td>
                     <td className="px-5 py-3">
                       <RowActions product={p} onDuplicate={handleDuplicate} onDelete={isAdmin ? setPendingDelete : undefined} busy={busyId === p.id} />
                     </td>
@@ -297,23 +298,29 @@ export default function AdminProductsPage() {
             {/* Mobile list */}
             <ul className="divide-y divide-border xl:hidden">
               {visible.map((p) => (
-                <li key={p.id} className="flex items-center gap-3 p-3">
-                  {picking && <PickBox product={p} picked={picked.has(p.id)} onToggle={togglePick} />}
-                  <Link to={`/admin/products/${p.id}`} className="flex min-w-0 flex-1 items-center gap-3">
-                    <ProductImage src={p.image_url} alt="" className="size-14 shrink-0 rounded-xl border border-border" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">
-                        {p.position != null && <span className="mr-1.5 text-ink-subtle tabular-nums">#{p.position}</span>}
-                        {p.name}
+                <li key={p.id} className="p-3">
+                  <div className="flex items-center gap-3">
+                    {picking && <PickBox product={p} picked={picked.has(p.id)} onToggle={togglePick} />}
+                    <Link to={`/admin/products/${p.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                      <ProductImage src={p.image_url} alt="" className="size-14 shrink-0 rounded-xl border border-border" />
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-sm font-semibold">
+                          {p.position != null && <span className="mr-1.5 text-ink-subtle tabular-nums">#{p.position}</span>}
+                          {p.name}
+                        </span>
+                        <span className="mt-1 flex">
+                          <StatusBadge status={p.status} />
+                        </span>
                       </span>
-                      <span className="text-sm tabular-nums">{formatPrice(p.price)}</span>
-                      <span className="mt-1 flex flex-wrap gap-1.5">
-                        <StatusBadge status={p.status} />
-                        <StockStatus product={p} variant="pill" />
-                      </span>
-                    </span>
-                  </Link>
-                  <RowActions product={p} onDuplicate={handleDuplicate} onDelete={isAdmin ? setPendingDelete : undefined} busy={busyId === p.id} />
+                    </Link>
+                    <RowActions product={p} onDuplicate={handleDuplicate} onDelete={isAdmin ? setPendingDelete : undefined} busy={busyId === p.id} />
+                  </div>
+                  <div className={`mt-2 flex flex-wrap items-start gap-x-4 gap-y-2 ${picking ? 'pl-8' : ''}`}>
+                    <PriceEdit key={p.id} product={p} onSaved={reload} />
+                    <div className="pt-2">
+                      <StockSwitch key={p.id} product={p} onSaved={reload} />
+                    </div>
+                  </div>
                 </li>
               ))}
             </ul>

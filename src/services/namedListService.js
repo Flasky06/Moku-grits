@@ -50,6 +50,37 @@ export function namedListService({ table, setter, inUse = () => null, onDelete =
     return data
   }
 
+  // Adds many at once (Excel import), in one request: all are saved or none are.
+  // Names already in the list are left out. Returns how many were added.
+  async function createMany(names) {
+    const all = await getAll()
+    const taken = new Set(all.map((x) => x.name.trim().toLowerCase()))
+    const slugs = all.map((x) => x.slug)
+    const values = []
+    for (const raw of names) {
+      const name = raw.trim().replace(/\s+/g, ' ')
+      const key = name.toLowerCase()
+      if (!name || taken.has(key)) continue
+      taken.add(key)
+      const slug = uniqueSlug(name, slugs)
+      slugs.push(slug)
+      values.push({ name, slug })
+    }
+    if (!values.length) return 0
+
+    if (!supabase) {
+      const now = new Date().toISOString()
+      mockStore[setter]([...mockStore[table], ...values.map((v) => ({ ...v, id: crypto.randomUUID(), created_at: now }))])
+      cached = null
+      return values.length
+    }
+    const { error } = await supabase.from(table).insert(values)
+    cached = null
+    if (error?.code === '23505') throw new Error('Some of these were just added by someone else. Upload the file again: those will be skipped.')
+    if (error) throw error
+    return values.length
+  }
+
   // Products link by id, so they show the new name straight away.
   async function rename(id, name) {
     const values = await prepare(name, id)
@@ -78,5 +109,5 @@ export function namedListService({ table, setter, inUse = () => null, onDelete =
     cached = null
   }
 
-  return { getAll, create, rename, remove }
+  return { getAll, create, createMany, rename, remove }
 }

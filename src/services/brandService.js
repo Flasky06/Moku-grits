@@ -11,5 +11,6 @@ const brands = namedListService({
 
 export const getBrands = brands.getAll
 export const createBrand = brands.create
+export const createBrands = brands.createMany
 export const renameBrand = brands.rename
 export const deleteBrand = brands.remove

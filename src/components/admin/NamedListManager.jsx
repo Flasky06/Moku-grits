@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
+import ListImport from '@/components/admin/ListImport'
 import { TextInput } from '@/components/admin/FormControls'
 import PageHeader from '@/components/admin/PageHeader'
 import Spinner from '@/components/admin/Spinner'
@@ -68,6 +69,7 @@ function Row({ item, count, noun, canManage, onRename, onDelete, busy }) {
 //   counts:        { [id]: number of products using it }
 //   blockInUse:    true → items used by products can't be deleted (brands)
 //   deleteMessage: (item, count) → confirm text when deleting is allowed
+//   importKind + createMany: adds "Import from Excel" ('brands' / 'colors')
 export default function NamedListManager({
   title,
   description,
@@ -83,6 +85,8 @@ export default function NamedListManager({
   create,
   rename,
   remove,
+  importKind,
+  createMany,
 }) {
   const { isAdmin } = useAuth()
   const [newName, setNewName] = useState('')
@@ -144,6 +148,18 @@ export default function NamedListManager({
           Add
         </Button>
       </form>
+
+      {importKind && (
+        <ListImport
+          kind={importKind}
+          items={items}
+          onDone={reload}
+          importRows={async (rows) => {
+            const added = await createMany(rows.map((r) => r.name))
+            return `Added ${added} ${added === 1 ? lower : title.toLowerCase()}.`
+          }}
+        />
+      )}
 
       {error && (
         <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-danger">

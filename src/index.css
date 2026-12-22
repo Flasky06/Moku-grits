@@ -165,3 +165,23 @@
     display: none;
   }
 }
+
+/* Feature strip: the row of selling points slides right to left in a loop.
+   The list is drawn twice, so moving by half its width lands exactly where it started. */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  animation: marquee 60s linear infinite;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}

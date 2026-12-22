@@ -1,123 +1,149 @@
-import { Banknote, Mail, MapPin, Phone, Truck } from 'lucide-react'
+import { useId, useState } from 'react'
+import { Link } from 'react-router-dom'
 import Container from '@/components/ui/Container'
-import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
-import Logo from '@/components/ui/Logo'
+import OpenStatus from '@/components/layout/OpenStatus'
 import { storeInfo } from '@/config/store'
 import { generalEnquiryLink } from '@/utils/whatsapp'
+import { directionsLink } from '@/utils/maps'
 
 const YEAR = new Date().getFullYear()
-const deliveryIcons = { Truck, Banknote }
 
-// Phones: centred headings, full-width text. Tablets: centred headings over centred blocks.
-// Large screens: each column lines up on its left edge, with a faint divider between columns.
-const COLUMN_DIVIDER = 'lg:border-l lg:border-white/10 lg:pl-10'
-const BLOCK = 'text-left sm:mx-auto sm:w-fit lg:mx-0'
+// Plain text on the brand blue, everything lined up on the left: a bold column title,
+// lighter subheadings ("Opening hours", "Contact"), then lines like "Phone: 0790 050 810".
+// No icons, no logo, no see-through boxes.
+const titleClass = 'font-display text-base font-semibold text-white'
+const subheadingClass = 'text-sm text-white/65'
+const lineClass = 'text-sm leading-relaxed text-white'
+const linkClass = 'text-sm text-white/90 underline-offset-4 hover:text-white hover:underline'
 
-function Column({ title, children, className = '' }) {
+const ABOUT_LINKS = [
+  { to: '/about', label: 'About us' },
+  { to: '/how-to-order', label: 'How to order' },
+  { to: '/contact', label: 'Contact us' },
+]
+
+// A column that is a list of links. On phones it folds under its title (tap + / −)
+// so the footer stays short; from large screens up it's always open.
+function LinkColumn({ title, links }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
   return (
-    <div className={className}>
-      <h2 className="mb-5 inline-block border-l-2 border-highlight pl-2 font-sans text-xs font-semibold tracking-widest text-white uppercase">{title}</h2>
-      {children}
-    </div>
-  )
-}
-
-// One contact line: the icon in a small round badge, the text beside it.
-function ContactItem({ icon: Icon, href, external, children }) {
-  const body = (
-    <>
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition group-hover:bg-white/20">
-        <Icon className="size-4" aria-hidden="true" />
-      </span>
-      <span className="min-w-0">{children}</span>
-    </>
-  )
-  return (
-    <li>
-      {href ? (
-        <a href={href} {...(external && { target: '_blank', rel: 'noreferrer' })} className="group flex items-center gap-3 hover:text-white">
-          {body}
-        </a>
-      ) : (
-        <p className="flex items-center gap-3">{body}</p>
-      )}
-    </li>
+    <nav aria-label={title} className="border-b border-white/15 lg:border-0">
+      <h2 className={titleClass}>
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-controls={id}
+          className="flex w-full items-center justify-between py-4 text-left lg:hidden"
+        >
+          {title}
+          <span className="text-xl leading-none font-normal" aria-hidden="true">
+            {open ? '−' : '+'}
+          </span>
+        </button>
+        <span className="hidden lg:block">{title}</span>
+      </h2>
+      <ul id={id} className={`space-y-3 pb-5 lg:mt-5 lg:block lg:pb-0 ${open ? 'block' : 'hidden'}`}>
+        {links.map(({ to, label }) => (
+          <li key={to}>
+            <Link to={to} className={linkClass}>
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   )
 }
 
 export default function SiteFooter() {
   return (
-    <footer className="bg-brand text-white">
+    <footer className="bg-brand text-left text-white">
       <div className="brand-stripe h-1" aria-hidden="true" />
-      <Container className="grid gap-x-10 gap-y-12 py-14 text-center sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:text-left">
-        <div className="sm:col-span-2 lg:col-span-1">
-          <Logo variant="white" className="mx-auto h-14 lg:mx-0" />
-          <p className="mt-4 text-left text-sm leading-relaxed text-white/80 sm:mx-auto sm:max-w-xs lg:mx-0">
-            Phones, gadgets and accessories in Nairobi. Order in one WhatsApp message.
-          </p>
-          <ul className="mt-4 flex flex-wrap gap-2 sm:justify-center lg:justify-start">
-            {storeInfo.delivery.map(({ icon, text }) => {
-              const Icon = deliveryIcons[icon] ?? Truck
-              return (
-                <li key={text} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white">
-                  <Icon className="size-3.5 shrink-0 text-highlight" aria-hidden="true" />
-                  {text}
-                </li>
-              )
-            })}
-          </ul>
-          <a
-            href={generalEnquiryLink()}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-brand shadow-sm transition hover:bg-brand-soft"
-          >
-            <WhatsAppIcon className="size-5" /> Chat on WhatsApp
+
+      <Container className="grid gap-y-10 py-12 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-4 lg:gap-x-12 lg:py-14">
+        {/* Visit us */}
+        <section aria-labelledby="footer-visit">
+          <h2 id="footer-visit" className={titleClass}>
+            Visit us
+          </h2>
+          <h3 className={`mt-5 ${subheadingClass}`}>Address</h3>
+          <div className="mt-2 space-y-0.5">
+            {storeInfo.addressLines.map((line) => (
+              <p key={line} className={lineClass}>
+                {line}
+              </p>
+            ))}
+          </div>
+          <a href={directionsLink()} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm font-semibold underline underline-offset-4 hover:text-highlight">
+            Get directions →
           </a>
-        </div>
 
-        <Column title="Contact" className={COLUMN_DIVIDER}>
-          <ul className={`space-y-3 text-sm text-white/90 ${BLOCK}`}>
-            {storeInfo.phones.map((p) => (
-              <ContactItem key={p.href} icon={Phone} href={p.href}>
-                <span className="whitespace-nowrap">{p.display}</span>
-              </ContactItem>
+          <h3 className={`mt-5 ${subheadingClass}`}>Delivery & payment</h3>
+          <div className="mt-2 space-y-0.5">
+            {storeInfo.delivery.map(({ text }) => (
+              <p key={text} className={lineClass}>
+                {text}
+              </p>
             ))}
-            {storeInfo.whatsappDisplay && (
-              <ContactItem icon={WhatsAppIcon} href={generalEnquiryLink()} external>
-                <span className="whitespace-nowrap">WhatsApp {storeInfo.whatsappDisplay}</span>
-              </ContactItem>
-            )}
-            {storeInfo.email && (
-              <ContactItem icon={Mail} href={`mailto:${storeInfo.email}`}>
-                {storeInfo.email}
-              </ContactItem>
-            )}
-            {storeInfo.addressLines.length > 0 && (
-              <ContactItem icon={MapPin}>
-                {storeInfo.addressLines.map((line) => (
-                  <span key={line} className="block">
-                    {line}
-                  </span>
-                ))}
-              </ContactItem>
-            )}
-          </ul>
-        </Column>
+          </div>
+        </section>
 
-        <Column title="Opening hours" className={COLUMN_DIVIDER}>
-          <dl className={`divide-y divide-white/10 overflow-hidden rounded-xl bg-white/5 text-sm ring-1 ring-white/10 sm:min-w-64 lg:max-w-xs ${BLOCK}`}>
+        {/* Opening hours */}
+        <section aria-labelledby="footer-hours">
+          <h2 id="footer-hours" className={titleClass}>
+            Opening hours
+          </h2>
+          <div className="mt-5 space-y-0.5">
             {storeInfo.hours.map((h) => (
-              <div key={h.days} className="flex items-center justify-between gap-6 px-4 py-2.5">
-                <dt className="text-white/80">{h.days}</dt>
-                <dd className={`font-semibold whitespace-nowrap ${h.time === 'Closed' ? 'text-highlight' : 'text-white'}`}>{h.time}</dd>
-              </div>
+              <p key={h.days} className={lineClass}>
+                {h.days}: {h.time}
+              </p>
             ))}
-          </dl>
-        </Column>
+          </div>
+          <OpenStatus tone="dark" className="mt-2" />
+        </section>
+
+        {/* Contact: every way to reach us */}
+        <section aria-labelledby="footer-contact">
+          <h2 id="footer-contact" className={titleClass}>
+            Contact
+          </h2>
+          <div className="mt-5 space-y-0.5">
+            {storeInfo.phones.map((p) => (
+              <p key={p.href} className={lineClass}>
+                Phone:{' '}
+                <a href={p.href} className="hover:underline">
+                  {p.display}
+                </a>
+              </p>
+            ))}
+            <p className={lineClass}>
+              WhatsApp:{' '}
+              <a href={generalEnquiryLink()} target="_blank" rel="noreferrer" className="hover:underline">
+                {storeInfo.whatsappDisplay}
+              </a>
+            </p>
+            {storeInfo.email && (
+              <p className={lineClass}>
+                Email:{' '}
+                <a href={`mailto:${storeInfo.email}`} className="break-all hover:underline">
+                  {storeInfo.email}
+                </a>
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* About folds on phones */}
+        <div className="border-t border-white/15 sm:col-span-2 lg:col-span-1 lg:contents lg:border-0">
+          <LinkColumn title={`About ${storeInfo.name}`} links={ABOUT_LINKS} />
+        </div>
       </Container>
-      <div className="border-t border-white/10">
-        <Container className="py-5 text-center text-xs text-white/80">
+
+      <div className="border-t border-white/15">
+        <Container className="py-5 text-center text-xs text-white/70">
           © {YEAR} {storeInfo.name}. All rights reserved.
         </Container>
       </div>

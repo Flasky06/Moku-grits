@@ -74,6 +74,75 @@ export async function createCategory({ name, parent_id = null }) {
   return data
 }
 
+/**
+ * Adds many categories at once (Excel import). Rows are { name, group }: an empty group
+ * makes a new main group; otherwise `group` names a main group in the shop or one added
+ * by these rows. New groups are saved first, then the categories under them, each at the
+ * end of its group. Returns { groups, categories } counts.
+ */
+export async function createCategories(rows) {
+  const all = await getCategories()
+  const key = (s) => s.trim().replace(/\s+/g, ' ').toLowerCase()
+  const slugs = all.map((c) => c.slug)
+  const slugFor = (name) => {
+    const slug = uniqueSlug(name, slugs)
+    slugs.push(slug)
+    return slug
+  }
+  const nextPos = {}
+  const positionIn = (parentId) => {
+    const k = parentId ?? 'top'
+    if (nextPos[k] == null) {
+      nextPos[k] = all.filter((c) => (c.parent_id ?? null) === (parentId ?? null)).reduce((max, c) => Math.max(max, c.position ?? 0), 0)
+    }
+    nextPos[k] += 1
+    return nextPos[k]
+  }
+  const insert = async (values) => {
+    if (!values.length) return []
+    if (!supabase) {
+      const now = new Date().toISOString()
+      const added = values.map((v) => ({ ...v, id: crypto.randomUUID(), created_at: now }))
+      mockStore.setCategories([...mockStore.categories, ...added])
+      return added
+    }
+    const { data, error } = await supabase.from(TABLE).insert(values).select()
+    if (error) throw error
+    return data
+  }
+
+  const groupId = new Map(all.filter((c) => !c.parent_id).map((g) => [key(g.name), g.id]))
+  const tidy = (s) => s.trim().replace(/\s+/g, ' ')
+
+  // 1. New main groups.
+  const groupRows = rows.filter((r) => !key(r.group ?? '') && !groupId.has(key(r.name)))
+  const addedGroups = await insert(groupRows.map((r) => ({ name: tidy(r.name), slug: slugFor(r.name), parent_id: null, position: positionIn(null) })))
+  for (const g of addedGroups) groupId.set(key(g.name), g.id)
+
+  // 2. Categories under groups.
+  const childRows = rows.filter((r) => key(r.group ?? ''))
+  const missing = childRows.find((r) => !groupId.has(key(r.group)))
+  if (missing) {
+    clearCategoryCache()
+    throw new Error(`No group called “${missing.group}”, so its categories weren’t added.${addedGroups.length ? ` ${addedGroups.length} new group(s) were added.` : ''}`)
+  }
+  let addedChildren = []
+  try {
+    addedChildren = await insert(
+      childRows.map((r) => {
+        const parent = groupId.get(key(r.group))
+        return { name: tidy(r.name), slug: slugFor(r.name), parent_id: parent, position: positionIn(parent) }
+      }),
+    )
+  } catch (error) {
+    clearCategoryCache()
+    if (addedGroups.length) throw new Error(`The ${addedGroups.length} new group(s) were added, but their categories couldn’t be saved: ${error.message}`)
+    throw error
+  }
+  clearCategoryCache()
+  return { groups: addedGroups.length, categories: addedChildren.length }
+}
+
 /** @param {{ name: string, parent_id?: string|null }} input */
 export async function updateCategory(id, { name, parent_id = null }) {
   const all = await getCategories()

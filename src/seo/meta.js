@@ -8,6 +8,29 @@ export const DEFAULT_DESCRIPTION =
   'Moku Grits — phones, gadgets and accessories at Luthuli Junction, Nairobi. Free delivery in the CBD, cash on delivery. Order on WhatsApp.'
 export const DEFAULT_IMAGE = `${SITE_URL}/brand/logo-stacked.png`
 
+// Help pages. The app and the build script both read this, so the page, its link
+// preview and the sitemap always agree.
+export const INFO_PAGES = {
+  about: {
+    path: '/about',
+    title: 'About us',
+    description:
+      'Moku Grits is a phone, gadget and accessories shop at Luthuli Junction, Nairobi CBD. Order on WhatsApp, free CBD delivery, cash on delivery.',
+  },
+  contact: {
+    path: '/contact',
+    title: 'Contact us',
+    description:
+      'Call, WhatsApp or visit Moku Grits at Obama Business Center, Luthuli Junction, Nairobi CBD. Opening hours, directions and map.',
+  },
+  howToOrder: {
+    path: '/how-to-order',
+    title: 'How to order',
+    description:
+      'Order phones, gadgets and accessories from Moku Grits in one WhatsApp message. Free delivery in Nairobi CBD and cash on delivery.',
+  },
+}
+
 const DESCRIPTION_LENGTH = 155
 
 // Removes the description editor's markup (**bold**, # headings, - bullets).

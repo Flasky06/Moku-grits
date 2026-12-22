@@ -1,7 +1,7 @@
 import { Palette } from 'lucide-react'
 import NamedListManager from '@/components/admin/NamedListManager'
 import { useAllProducts, useColors } from '@/hooks/useCatalogue'
-import { createColor, deleteColor, renameColor } from '@/services/colorService'
+import { createColor, createColors, deleteColor, renameColor } from '@/services/colorService'
 
 export default function AdminColorsPage() {
   const { colors, loading, reload } = useColors()
@@ -27,6 +27,8 @@ export default function AdminColorsPage() {
       create={createColor}
       rename={renameColor}
       remove={deleteColor}
+      importKind="colors"
+      createMany={createColors}
     />
   )
 }

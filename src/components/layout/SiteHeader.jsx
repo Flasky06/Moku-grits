@@ -15,7 +15,7 @@ import { generalEnquiryLink } from '@/utils/whatsapp'
 function HomeLink() {
   return (
     <Link to="/" className="flex shrink-0 items-center" aria-label={`${storeInfo.name} home`}>
-      <Logo className="h-11 md:h-13" />
+      <Logo className="h-10 md:h-12 lg:h-13" />
     </Link>
   )
 }
@@ -216,7 +216,7 @@ export default function SiteHeader() {
   return (
     <header className="sticky -top-[68px] z-40 bg-surface shadow-[0_1px_0_var(--color-border)] md:top-0">
       <div className="brand-stripe h-1" aria-hidden="true" />
-      <Container className="flex h-16 items-center gap-4 md:h-[72px] md:gap-10 lg:gap-14">
+      <Container className="flex h-16 items-center gap-4 md:h-[72px] md:gap-10 lg:h-20 lg:gap-14">
         <HomeLink />
         <HeaderSearch className="mx-auto hidden max-w-4xl flex-1 md:block" />
         <button

@@ -12,5 +12,6 @@ const colors = namedListService({
 
 export const getColors = colors.getAll
 export const createColor = colors.create
+export const createColors = colors.createMany
 export const renameColor = colors.rename
 export const deleteColor = colors.remove

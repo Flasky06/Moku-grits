@@ -10,7 +10,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { loadEnv } from 'vite'
-import { SITE_URL, productDescription, productJsonLd, productTitle, productUrl } from '../src/seo/meta.js'
+import { INFO_PAGES, SITE_URL, pageTitle, productDescription, productJsonLd, productTitle, productUrl } from '../src/seo/meta.js'
 
 // Same variables the app uses: from .env.local locally, from the build settings on Cloudflare.
 const env = { ...loadEnv('production', process.cwd(), 'VITE_'), ...process.env }
@@ -55,6 +55,7 @@ function writeSitemap({ products, categories }) {
   const latest = products.map((p) => p.updated_at).sort().at(-1)
   const urls = [
     { loc: `${SITE_URL}/`, lastmod: day(latest), priority: '1.0' },
+    ...Object.values(INFO_PAGES).map((p) => ({ loc: `${SITE_URL}${p.path}`, priority: '0.5' })),
     ...categories.filter((c) => used.has(c.id)).map((c) => ({ loc: `${SITE_URL}/?category=${c.slug}`, priority: '0.7' })),
     ...products.map((p) => ({ loc: productUrl(p), lastmod: day(p.updated_at), priority: '0.8' })),
   ]
@@ -79,23 +80,30 @@ function swap(html, pattern, replacement) {
   return html.replace(pattern, () => replacement)
 }
 
-function productPage(template, product) {
-  const title = escapeXml(productTitle(product))
-  const description = escapeXml(productDescription(product))
-  const url = escapeXml(productUrl(product))
-  const image = product.image_url ? escapeXml(product.image_url) : null
-  // `<` is escaped so text in a description can never end the script tag early.
-  const data = JSON.stringify(productJsonLd(product)).replace(/</g, '\\u003c')
-
+// Title, description, address and preview tags for one page.
+function withMeta(template, { title, description, url, type = 'website', image }) {
   let html = template
   html = swap(html, /<title>[^<]*<\/title>/, `<title>${title}</title>`)
   html = swap(html, /<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${description}" />`)
   html = swap(html, /<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${url}" />`)
-  html = swap(html, /<meta property="og:type" content="[^"]*" \/>/, '<meta property="og:type" content="product" />')
+  html = swap(html, /<meta property="og:type" content="[^"]*" \/>/, `<meta property="og:type" content="${type}" />`)
   html = swap(html, /<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${title}" />`)
   html = swap(html, /<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${description}" />`)
   html = swap(html, /<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${url}" />`)
   if (image) html = swap(html, /<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${image}" />`)
+  return html
+}
+
+function productPage(template, product) {
+  // `<` is escaped so text in a description can never end the script tag early.
+  const data = JSON.stringify(productJsonLd(product)).replace(/</g, '\\u003c')
+  const html = withMeta(template, {
+    title: escapeXml(productTitle(product)),
+    description: escapeXml(productDescription(product)),
+    url: escapeXml(productUrl(product)),
+    type: 'product',
+    image: product.image_url ? escapeXml(product.image_url) : null,
+  })
   // Same id the app's <Seo> uses, so it replaces this rather than adding a second copy.
   return html.replace('</head>', `    <script type="application/ld+json" id="page-structured-data">${data}</script>\n  </head>`)
 }
@@ -106,6 +114,17 @@ function writeProductPages(products) {
   for (const product of products) writeFileSync(`dist/products/${product.slug}.html`, productPage(template, product))
   return products.length
 }
+
+// Help pages (Contact us, How to order): same idea, so their link previews are right.
+// Written before Supabase is read, so they're there even if it can't be reached.
+function writeInfoPages() {
+  const template = readFileSync('dist/index.html', 'utf8')
+  for (const p of Object.values(INFO_PAGES)) {
+    const html = withMeta(template, { title: escapeXml(pageTitle(p.title)), description: escapeXml(p.description), url: `${SITE_URL}${p.path}` })
+    writeFileSync(`dist${p.path}.html`, html)
+  }
+}
+writeInfoPages()
 
 try {
   const catalogue = await loadCatalogue()

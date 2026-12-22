@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom'
 import { Check, FolderTree, Pencil, Plus, Trash2, X } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
+import ListImport from '@/components/admin/ListImport'
 import { Select, TextInput } from '@/components/admin/FormControls'
 import PageHeader from '@/components/admin/PageHeader'
 import Spinner from '@/components/admin/Spinner'
 import EmptyState from '@/components/ui/EmptyState'
 import { useAuth } from '@/context/AuthContext'
 import { useAllProducts, useCategories } from '@/hooks/useCatalogue'
-import { createCategory, deleteCategory, updateCategory } from '@/services/categoryService'
+import { createCategories, createCategory, deleteCategory, updateCategory } from '@/services/categoryService'
 import { buildCategoryTree, childrenOf, topLevel } from '@/utils/categories'
 
 const iconButton = 'flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-raised hover:text-ink'
@@ -179,6 +180,17 @@ export default function AdminCategoriesPage() {
           Add
         </Button>
       </form>
+
+      <ListImport
+        kind="categories"
+        items={categories}
+        onDone={reload}
+        importRows={async (rows) => {
+          const { groups: g, categories: c } = await createCategories(rows)
+          const parts = [g && `${g} new ${g === 1 ? 'group' : 'groups'}`, c && `${c} ${c === 1 ? 'category' : 'categories'}`].filter(Boolean)
+          return `Added ${parts.join(' and ') || 'nothing new'}.`
+        }}
+      />
 
       {error && (
         <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-danger">

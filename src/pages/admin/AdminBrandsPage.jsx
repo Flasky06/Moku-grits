@@ -1,7 +1,7 @@
 import { Tag } from 'lucide-react'
 import NamedListManager from '@/components/admin/NamedListManager'
 import { useAllProducts, useBrands } from '@/hooks/useCatalogue'
-import { createBrand, deleteBrand, renameBrand } from '@/services/brandService'
+import { createBrand, createBrands, deleteBrand, renameBrand } from '@/services/brandService'
 
 export default function AdminBrandsPage() {
   const { brands, loading, reload } = useBrands()
@@ -26,6 +26,8 @@ export default function AdminBrandsPage() {
       create={createBrand}
       rename={renameBrand}
       remove={deleteBrand}
+      importKind="brands"
+      createMany={createBrands}
     />
   )
 }

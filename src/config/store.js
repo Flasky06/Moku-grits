@@ -16,10 +16,14 @@ export const storeInfo = {
   email: 'mokugrits@gmail.com',
   // Shown on two lines in the footer.
   addressLines: ['Obama Business Center, Shop No. 5', 'Munyu Road, Luthuli Junction'],
+  // Google Maps search for the shop (used for "Get directions" and the map on Contact us).
+  mapQuery: 'Obama Business Center, Munyu Road, Luthuli Junction, Nairobi',
+  // `days` and `time` are shown as written. `dayNumbers` (0 = Sunday) with `open`/`close`
+  // (24-hour, Nairobi time) drive the "Open now" label; leave `open` out on closed days.
   hours: [
-    { days: 'Mon – Fri', time: '8:30 – 21:30' },
-    { days: 'Saturday', time: '9:00 – 19:00' },
-    { days: 'Sunday', time: 'Closed' },
+    { days: 'Mon – Fri', time: '8:30 – 21:30', dayNumbers: [1, 2, 3, 4, 5], open: '08:30', close: '21:30' },
+    { days: 'Saturday', time: '9:00 – 19:00', dayNumbers: [6], open: '09:00', close: '19:00' },
+    { days: 'Sunday', time: 'Closed', dayNumbers: [0] },
   ],
   // Delivery and payment promises shown under the order button on every product.
   // `icon` is 'Truck' or 'Banknote' (mapped in ProductDetailPage.jsx).
