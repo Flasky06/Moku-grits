@@ -4,7 +4,9 @@ import { FolderTree } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
 import ListImport from '@/components/admin/ListImport'
-import { Select, TextInput } from '@/components/admin/FormControls'
+import { Field, Select, TextInput } from '@/components/admin/FormControls'
+import Modal from '@/components/admin/Modal'
+import Notice from '@/components/admin/Notice'
 import PageHeader from '@/components/admin/PageHeader'
 import TableSkeleton from '@/components/admin/TableSkeleton'
 import TextAction from '@/components/admin/TextAction'
@@ -13,11 +15,12 @@ import { useAuth } from '@/context/AuthContext'
 import { useAllProducts, useCategories } from '@/hooks/useCatalogue'
 import { createCategories, createCategory, deleteCategory, updateCategory } from '@/services/categoryService'
 import { buildCategoryTree, childrenOf, topLevel } from '@/utils/categories'
+import { tidyName } from '@/utils/names'
 
 // Group picker shared by the add form and the inline editor.
-function ParentSelect({ groups, value, onChange, excludeId, className = '' }) {
+function ParentSelect({ id, groups, value, onChange, excludeId, className = '' }) {
   return (
-    <Select value={value} onChange={(e) => onChange(e.target.value)} className={className} aria-label="Group">
+    <Select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={className} aria-label="Group">
       <option value="">New group (top level)</option>
       {groups
         .filter((g) => g.id !== excludeId)
@@ -30,56 +33,17 @@ function ParentSelect({ groups, value, onChange, excludeId, className = '' }) {
   )
 }
 
+// Groups are bold on a shaded row with their subcategories below. On phones there is room for
+// one name column, so subcategories are set in instead of having their own.
 // `canManage`: admins can rename, move and delete; staff only add.
-function CategoryRow({ category, count, depth, groups, canMove, canManage, onSave, onDelete, busy }) {
-  const [editing, setEditing] = useState(false)
-  const [name, setName] = useState(category.name)
-  const [parentId, setParentId] = useState(category.parent_id ?? '')
-
-  // The saved name can differ from what was typed (see utils/names).
-  function startEditing() {
-    setName(category.name)
-    setEditing(true)
-  }
-
-  async function handleSave(e) {
-    e.preventDefault()
-    if (!name.trim()) return
-    if (await onSave(category, { name, parent_id: parentId || null })) setEditing(false)
-  }
-
-  if (editing) {
-    return (
-      <tr>
-        <td colSpan={canManage ? 3 : 2} className={depth ? 'sm:pl-9' : ''}>
-          <form onSubmit={handleSave} className="flex flex-wrap items-center gap-2">
-            <TextInput
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
-              aria-label="Category name"
-              className="h-9 min-w-40 flex-1"
-            />
-            {canMove && (
-              <div className="w-full sm:w-56">
-                <ParentSelect groups={groups} value={parentId} onChange={setParentId} excludeId={category.id} className="h-9" />
-              </div>
-            )}
-            <TextAction type="submit" disabled={busy} strong>
-              Save
-            </TextAction>
-            <TextAction onClick={() => setEditing(false)}>Cancel</TextAction>
-          </form>
-        </td>
-      </tr>
-    )
-  }
-
-  // Groups are bold on a shaded row; subcategories are set in underneath.
+function CategoryRow({ category, count, canManage, onEdit, onDelete }) {
+  const isGroup = !category.parent_id
   return (
-    <tr className={depth ? 'hover:bg-surface-muted/60' : 'bg-surface-muted/70'}>
-      <td className={`wrap-break-word ${depth ? 'pl-7 sm:pl-9' : 'font-semibold'}`}>{category.name}</td>
+    <tr className={isGroup ? 'bg-surface-muted/70' : 'hover:bg-surface-muted/60'}>
+      <td className={`wrap-break-word ${isGroup ? 'font-semibold' : 'pl-7'}`}>
+        {isGroup ? category.name : <span className="sm:hidden">{category.name}</span>}
+      </td>
+      <td className="hidden wrap-break-word sm:table-cell">{!isGroup && category.name}</td>
       <td>
         <Link
           to={`/admin/products?category=${category.id}`}
@@ -92,7 +56,7 @@ function CategoryRow({ category, count, depth, groups, canMove, canManage, onSav
       {canManage && (
         <td className="px-1.5">
           <div className="flex justify-end gap-1">
-            <TextAction onClick={startEditing} label={`Edit ${category.name}`}>
+            <TextAction onClick={() => onEdit(category)} label={`Edit ${category.name}`}>
               Edit
             </TextAction>
             <TextAction onClick={() => onDelete(category)} label={`Delete ${category.name}`} danger>
@@ -114,6 +78,8 @@ export default function AdminCategoriesPage() {
   const [pendingDelete, setPendingDelete] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [panel, setPanel] = useState(null) // null | 'add' | 'import' | the category being edited
 
   const tree = buildCategoryTree(categories)
   const groups = topLevel(categories)
@@ -136,6 +102,7 @@ export default function AdminCategoriesPage() {
   async function run(action) {
     setBusy(true)
     setError('')
+    setNotice('')
     try {
       await action()
       reload()
@@ -148,19 +115,36 @@ export default function AdminCategoriesPage() {
     }
   }
 
-  async function handleAdd(e) {
-    e.preventDefault()
-    if (!newName.trim()) return
-    if (isDuplicate(newName, newParent)) return setError(`“${newName.trim()}” already exists there.`)
-    if (await run(() => createCategory({ name: newName, parent_id: newParent || null }))) setNewName('')
+  const editing = panel?.id ? panel : null
+  // A group that has subcategories stays a group.
+  const canMove = !editing || !childrenOf(categories, editing.id).length
+
+  // The add, edit and import pop-ups. Messages show inside the form while it's open.
+  function openPanel(next) {
+    setError('')
+    setNotice('')
+    setNewName(next.name ?? '')
+    setNewParent(next.parent_id ?? '')
+    setPanel(next)
   }
 
-  function handleSave(category, values) {
-    if (isDuplicate(values.name, values.parent_id ?? '', category.id)) {
-      setError(`“${values.name.trim()}” already exists there.`)
-      return false
+  function closeForm() {
+    setPanel(null)
+    setError('')
+    setNewName('')
+    setNewParent('')
+  }
+
+  async function handleSave(e) {
+    e.preventDefault()
+    if (!newName.trim()) return
+    const name = tidyName(newName)
+    if (isDuplicate(newName, newParent, editing?.id)) return setError(`“${name}” already exists there.`)
+    const values = { name: newName, parent_id: newParent || null }
+    if (await run(() => (editing ? updateCategory(editing.id, values) : createCategory(values)))) {
+      closeForm()
+      setNotice(`“${name}” ${editing ? 'saved' : 'added'}.`)
     }
-    return run(() => updateCategory(category.id, values))
   }
 
   function requestDelete(category) {
@@ -177,42 +161,62 @@ export default function AdminCategoriesPage() {
 
   return (
     <>
-      <PageHeader title="Categories" />
-
-      <form onSubmit={handleAdd} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-2 shadow-card sm:flex-row">
-        <TextInput
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          placeholder="New category name"
-          aria-label="New category name"
-          className="sm:flex-1"
-        />
-        <div className="sm:w-64">
-          <ParentSelect groups={groups} value={newParent} onChange={setNewParent} />
-        </div>
-        <Button type="submit" loading={busy && !pendingDelete} disabled={!newName.trim()}>
-          Add
-        </Button>
-      </form>
-
-      <ListImport
-        kind="categories"
-        items={categories}
-        onDone={reload}
-        importRows={async (rows) => {
-          const { groups: g, categories: c } = await createCategories(rows)
-          const parts = [g && `${g} new ${g === 1 ? 'group' : 'groups'}`, c && `${c} ${c === 1 ? 'category' : 'categories'}`].filter(Boolean)
-          return `Added ${parts.join(' and ') || 'nothing new'}.`
-        }}
+      <PageHeader
+        title="Categories"
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => openPanel('import')}>
+              Import
+            </Button>
+            <Button onClick={() => openPanel('add')}>Add category</Button>
+          </>
+        }
       />
 
-      {error && (
-        <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-danger">
-          {error}
-        </p>
+      {(panel === 'add' || editing) && (
+        <Modal title={editing ? 'Edit category' : 'Add category'} onClose={closeForm} busy={busy}>
+          <form onSubmit={handleSave}>
+            <Field label="Name" htmlFor="new-category">
+              <TextInput id="new-category" data-autofocus autoComplete="off" value={newName} onChange={(e) => setNewName(e.target.value)} />
+            </Field>
+            {canMove && (
+              <Field label="Group" htmlFor="new-category-group" className="mt-4">
+                <ParentSelect id="new-category-group" groups={groups} value={newParent} onChange={setNewParent} excludeId={editing?.id} />
+              </Field>
+            )}
+            <Notice className="mt-3">{error}</Notice>
+            <div className="mt-6 flex justify-end gap-2">
+              <Button variant="secondary" onClick={closeForm} disabled={busy}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={busy} disabled={!newName.trim()}>
+                {editing ? 'Save' : 'Add category'}
+              </Button>
+            </div>
+          </form>
+        </Modal>
       )}
 
-      <div className="mt-3">
+      {panel === 'import' && (
+        <ListImport
+          kind="categories"
+          items={categories}
+          onDone={reload}
+          onClose={() => setPanel(null)}
+          importRows={async (rows) => {
+            const { groups: g, categories: c } = await createCategories(rows)
+            const parts = [g && `${g} new ${g === 1 ? 'group' : 'groups'}`, c && `${c} ${c === 1 ? 'category' : 'categories'}`].filter(Boolean)
+            return `Added ${parts.join(' and ') || 'nothing new'}.`
+          }}
+        />
+      )}
+
+      {!panel && <Notice className="mb-3">{error}</Notice>}
+      <Notice tone="success" className="mb-3">
+        {notice}
+      </Notice>
+
+      <div>
         {loading && !categories.length ? (
           <TableSkeleton columns={3} />
         ) : tree.length === 0 ? (
@@ -223,7 +227,8 @@ export default function AdminCategoriesPage() {
               <thead>
                 <tr>
                   <th>Category</th>
-                  <th className="w-24 sm:w-40">Products</th>
+                  <th className="hidden sm:table-cell">Subcategory</th>
+                  <th className="w-21 sm:w-28">Products</th>
                   {isAdmin && <th className="w-24 text-right sm:w-28">Actions</th>}
                 </tr>
               </thead>
@@ -235,13 +240,9 @@ export default function AdminCategoriesPage() {
                       key={c.id}
                       category={c}
                       count={counts[c.id] ?? 0}
-                      depth={c.parent_id ? 1 : 0}
-                      groups={groups}
-                      canMove={!c.children?.length}
                       canManage={isAdmin}
-                      onSave={handleSave}
+                      onEdit={openPanel}
                       onDelete={requestDelete}
-                      busy={busy}
                     />
                   ))}
               </tbody>

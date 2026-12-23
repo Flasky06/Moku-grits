@@ -2,52 +2,17 @@ import { useState } from 'react'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
 import ListImport from '@/components/admin/ListImport'
-import { TextInput } from '@/components/admin/FormControls'
+import { Field, TextInput } from '@/components/admin/FormControls'
+import Modal from '@/components/admin/Modal'
+import Notice from '@/components/admin/Notice'
 import PageHeader from '@/components/admin/PageHeader'
 import TableSkeleton from '@/components/admin/TableSkeleton'
 import TextAction from '@/components/admin/TextAction'
 import EmptyState from '@/components/ui/EmptyState'
 import { useAuth } from '@/context/AuthContext'
+import { tidyName } from '@/utils/names'
 
-function Row({ number, item, count, noun, canManage, onRename, onDelete, busy }) {
-  const [editing, setEditing] = useState(false)
-  const [name, setName] = useState(item.name)
-
-  // The saved name can differ from what was typed (see utils/names).
-  function startEditing() {
-    setName(item.name)
-    setEditing(true)
-  }
-
-  async function handleSave(e) {
-    e.preventDefault()
-    if (!name.trim()) return
-    if (await onRename(item, name)) setEditing(false)
-  }
-
-  if (editing) {
-    return (
-      <tr>
-        <td colSpan={canManage ? 4 : 3}>
-          <form onSubmit={handleSave} className="flex items-center gap-2">
-            <TextInput
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
-              aria-label={`${noun} name`}
-              className="h-9 flex-1"
-            />
-            <TextAction type="submit" disabled={busy} strong>
-              Save
-            </TextAction>
-            <TextAction onClick={() => setEditing(false)}>Cancel</TextAction>
-          </form>
-        </td>
-      </tr>
-    )
-  }
-
+function Row({ number, item, count, canManage, onEdit, onDelete }) {
   return (
     <tr className="hover:bg-surface-muted/60">
       <td className="text-center text-ink-subtle tabular-nums">{number}</td>
@@ -56,7 +21,7 @@ function Row({ number, item, count, noun, canManage, onRename, onDelete, busy })
       {canManage && (
         <td className="px-1.5">
           <div className="flex justify-end gap-1">
-            <TextAction onClick={startEditing} label={`Edit ${item.name}`}>
+            <TextAction onClick={() => onEdit(item)} label={`Edit ${item.name}`}>
               Edit
             </TextAction>
             <TextAction onClick={() => onDelete(item)} label={`Delete ${item.name}`} danger>
@@ -98,6 +63,8 @@ export default function NamedListManager({
   const [pendingDelete, setPendingDelete] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [panel, setPanel] = useState(null) // null | 'add' | 'import' | the item being edited
 
   const term = search.trim().toLowerCase()
   const visible = term ? items.filter((x) => x.name.toLowerCase().includes(term)) : items
@@ -106,6 +73,7 @@ export default function NamedListManager({
   async function run(action) {
     setBusy(true)
     setError('')
+    setNotice('')
     try {
       await action()
       reload()
@@ -118,10 +86,30 @@ export default function NamedListManager({
     }
   }
 
-  async function handleAdd(e) {
+  const editing = panel?.id ? panel : null
+
+  // The add, edit and import pop-ups. Messages show inside the form while it's open.
+  function openPanel(next) {
+    setError('')
+    setNotice('')
+    setNewName(next.name ?? '')
+    setPanel(next)
+  }
+
+  function closeForm() {
+    setPanel(null)
+    setError('')
+    setNewName('')
+  }
+
+  async function handleSave(e) {
     e.preventDefault()
     if (!newName.trim()) return
-    if (await run(() => create(newName))) setNewName('')
+    const name = tidyName(newName)
+    if (await run(() => (editing ? rename(editing.id, newName) : create(newName)))) {
+      closeForm()
+      setNotice(`“${name}” ${editing ? 'saved' : 'added'}.`)
+    }
   }
 
   function requestDelete(item) {
@@ -138,26 +126,45 @@ export default function NamedListManager({
 
   return (
     <>
-      <PageHeader title={title} />
+      <PageHeader
+        title={title}
+        actions={
+          <>
+            {importKind && (
+              <Button variant="secondary" onClick={() => openPanel('import')}>
+                Import
+              </Button>
+            )}
+            <Button onClick={() => openPanel('add')}>Add {lower}</Button>
+          </>
+        }
+      />
 
-      <form onSubmit={handleAdd} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-2 shadow-card sm:flex-row">
-        <TextInput
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          placeholder={`New ${lower} name`}
-          aria-label={`New ${lower} name`}
-          className="sm:flex-1"
-        />
-        <Button type="submit" loading={busy && !pendingDelete} disabled={!newName.trim()}>
-          Add
-        </Button>
-      </form>
+      {(panel === 'add' || editing) && (
+        <Modal title={`${editing ? 'Edit' : 'Add'} ${lower}`} onClose={closeForm} busy={busy}>
+          <form onSubmit={handleSave}>
+            <Field label="Name" htmlFor="new-item">
+              <TextInput id="new-item" data-autofocus autoComplete="off" value={newName} onChange={(e) => setNewName(e.target.value)} />
+            </Field>
+            <Notice className="mt-3">{error}</Notice>
+            <div className="mt-6 flex justify-end gap-2">
+              <Button variant="secondary" onClick={closeForm} disabled={busy}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={busy} disabled={!newName.trim()}>
+                {editing ? 'Save' : `Add ${lower}`}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
 
-      {importKind && (
+      {panel === 'import' && (
         <ListImport
           kind={importKind}
           items={items}
           onDone={reload}
+          onClose={() => setPanel(null)}
           importRows={async (rows) => {
             const added = await createMany(rows.map((r) => r.name))
             return `Added ${added} ${added === 1 ? lower : title.toLowerCase()}.`
@@ -165,11 +172,10 @@ export default function NamedListManager({
         />
       )}
 
-      {error && (
-        <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-danger">
-          {error}
-        </p>
-      )}
+      {!panel && <Notice className="mb-3">{error}</Notice>}
+      <Notice tone="success" className="mb-3">
+        {notice}
+      </Notice>
 
       {items.length > 10 && (
         <TextInput
@@ -178,11 +184,11 @@ export default function NamedListManager({
           onChange={(e) => setSearch(e.target.value)}
           placeholder={`Search ${items.length} ${title.toLowerCase()}`}
           aria-label={`Search ${title.toLowerCase()}`}
-          className="mt-3 sm:max-w-xs"
+          className="mb-3 sm:max-w-xs"
         />
       )}
 
-      <div className="mt-3">
+      <div>
         {loading && !items.length ? (
           <TableSkeleton columns={3} />
         ) : items.length === 0 ? (
@@ -207,11 +213,9 @@ export default function NamedListManager({
                     number={index + 1}
                     item={item}
                     count={counts[item.id] ?? 0}
-                    noun={noun}
                     canManage={isAdmin}
-                    onRename={(x, name) => run(() => rename(x.id, name))}
+                    onEdit={openPanel}
                     onDelete={requestDelete}
-                    busy={busy}
                   />
                 ))}
               </tbody>

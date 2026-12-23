@@ -3,6 +3,8 @@ import { RefreshCw, X } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
 import { Field, Select, TextInput } from '@/components/admin/FormControls'
+import Modal from '@/components/admin/Modal'
+import Notice from '@/components/admin/Notice'
 import PageHeader from '@/components/admin/PageHeader'
 import TableSkeleton from '@/components/admin/TableSkeleton'
 import { isSupabaseConfigured } from '@/config/env'
@@ -13,9 +15,9 @@ import { createAccount, deleteAccount, generatePassword, getTeam, setPassword, u
 
 const emptyForm = { full_name: '', username: '', password: '', role: 'staff' }
 
-function RoleSelect({ value, onChange, disabled, className = '' }) {
+function RoleSelect({ id, value, onChange, disabled, className = '' }) {
   return (
-    <Select value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} className={className} aria-label="Role">
+    <Select id={id} value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} className={className} aria-label="Role">
       {Object.entries(ROLES).map(([role, { label }]) => (
         <option key={role} value={role}>
           {label}
@@ -59,7 +61,7 @@ function Credentials({ details, onClose }) {
   }
 
   return (
-    <div className="mt-4 rounded-2xl border border-brand/30 bg-brand-soft p-4 text-sm">
+    <div className="mb-3 rounded-xl border border-brand/30 bg-brand-soft p-4 text-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-semibold text-brand">{details.title}</p>
@@ -91,6 +93,7 @@ export default function AdminUsersPage() {
   const [credentials, setCredentials] = useState(null)
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
+  const [adding, setAdding] = useState(false)
 
   async function run(key, action) {
     setBusy(key)
@@ -107,11 +110,17 @@ export default function AdminUsersPage() {
     }
   }
 
+  function closeForm() {
+    setAdding(false)
+    setError('')
+    setForm(emptyForm)
+  }
+
   async function handleCreate(e) {
     e.preventDefault()
     const details = { ...form }
     if (await run('create', () => createAccount(details))) {
-      setForm(emptyForm)
+      closeForm()
       setCredentials({ title: 'Account created', name: details.full_name || details.username, username: details.username.trim().toLowerCase(), password: details.password })
     }
   }
@@ -133,50 +142,65 @@ export default function AdminUsersPage() {
 
   return (
     <>
-      <PageHeader title="Team" />
-
-      <form onSubmit={handleCreate} className="rounded-xl border border-border bg-surface p-4 shadow-card">
-        <h2 className="mb-4 text-sm font-semibold">Create an account</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Name" htmlFor="new-name">
-            <TextInput id="new-name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder="e.g. Jane Wanjiku" />
-          </Field>
-          <Field label="Username" htmlFor="new-username" hint="Letters, numbers, . - _">
-            <TextInput
-              id="new-username"
-              required
-              autoCapitalize="none"
-              spellCheck={false}
-              value={form.username}
-              onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase().replace(/\s/g, '') })}
-              placeholder="e.g. jane"
-            />
-          </Field>
-          <Field label="Password" htmlFor="new-password">
-            <PasswordInput id="new-password" value={form.password} onChange={(password) => setForm({ ...form, password })} />
-          </Field>
-          <Field label="Role" htmlFor="new-role" hint={ROLES[form.role].description}>
-            <RoleSelect value={form.role} onChange={(role) => setForm({ ...form, role })} />
-          </Field>
-        </div>
-        <div className="mt-4 flex justify-end">
-          <Button type="submit" loading={busy === 'create'}>
-            Create account
+      <PageHeader
+        title="Team"
+        actions={
+          <Button
+            onClick={() => {
+              setError('')
+              setCredentials(null)
+              setAdding(true)
+            }}
+          >
+            Add account
           </Button>
-        </div>
-        {!isSupabaseConfigured && <p className="mt-2 text-xs text-ink-subtle">Demo mode: accounts are saved in this browser only.</p>}
-      </form>
+        }
+      />
+
+      {adding && (
+        <Modal title="Add account" onClose={closeForm} busy={busy === 'create'} wide>
+          <form onSubmit={handleCreate}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Name" htmlFor="new-name">
+                <TextInput id="new-name" data-autofocus value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder="e.g. Jane Wanjiku" />
+              </Field>
+              <Field label="Username" htmlFor="new-username" hint="Letters, numbers, . - _">
+                <TextInput
+                  id="new-username"
+                  required
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={form.username}
+                  onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase().replace(/\s/g, '') })}
+                  placeholder="e.g. jane"
+                />
+              </Field>
+              <Field label="Password" htmlFor="new-password">
+                <PasswordInput id="new-password" value={form.password} onChange={(password) => setForm({ ...form, password })} />
+              </Field>
+              <Field label="Role" htmlFor="new-role" hint={ROLES[form.role].description}>
+                <RoleSelect id="new-role" value={form.role} onChange={(role) => setForm({ ...form, role })} />
+              </Field>
+            </div>
+            <Notice className="mt-4">{error}</Notice>
+            <div className="mt-6 flex justify-end gap-2">
+              <Button variant="secondary" onClick={closeForm} disabled={busy === 'create'}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={busy === 'create'}>
+                Create account
+              </Button>
+            </div>
+            {!isSupabaseConfigured && <p className="mt-2 text-xs text-ink-subtle">Demo mode: accounts are saved in this browser only.</p>}
+          </form>
+        </Modal>
+      )}
 
       {credentials && <Credentials details={credentials} onClose={() => setCredentials(null)} />}
 
-      {error && (
-        <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-danger">
-          {error}
-        </p>
-      )}
+      {!adding && <Notice className="mb-3">{error}</Notice>}
 
-      <section className="mt-6">
-        <h2 className="mb-3 text-sm font-semibold">Accounts</h2>
+      <section aria-label="Accounts">
         {team.loading && !members.length ? (
           <TableSkeleton columns={4} rows={3} />
         ) : (
