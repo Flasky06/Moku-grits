@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check, LoaderCircle } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { updateProduct } from '@/services/productService'
 import { isInStock } from '@/utils/inventory'
 import { optionsOf, priceText } from '@/utils/options'
@@ -13,10 +13,11 @@ const PLAIN_NUMBER = /^\d{1,9}(\.\d{1,2})?$/
 // Price box: type a new price, then press Enter or tap away to save. Escape undoes.
 // Products with options have several prices, so those are changed on the product page.
 export function PriceEdit({ product, onSaved }) {
+  const { search } = useLocation()
   const count = optionsOf(product).length
   if (!count) return <SinglePrice product={product} onSaved={onSaved} />
   return (
-    <Link to={`/admin/products/${product.id}`} className="block w-40 py-1.5 text-sm font-semibold tabular-nums hover:text-brand xl:w-32 xl:py-0 xl:leading-tight">
+    <Link to={`/admin/products/${product.id}`} state={{ list: search.slice(1) }} className="block w-40 py-1.5 text-sm font-semibold tabular-nums hover:text-brand xl:w-32 xl:py-0 xl:leading-tight">
       {priceText(product)}
       <span className="block text-xs font-normal text-ink-subtle">{count} options · Edit</span>
     </Link>

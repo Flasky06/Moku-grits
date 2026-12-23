@@ -8,6 +8,7 @@ import { Select } from '@/components/admin/FormControls'
 import PageHeader from '@/components/admin/PageHeader'
 import { PriceEdit, StockSwitch } from '@/components/admin/QuickEdit'
 import RowActions from '@/components/admin/RowActions'
+import TablePages from '@/components/admin/TablePages'
 import TableSkeleton from '@/components/admin/TableSkeleton'
 import ProductImage from '@/components/product/ProductImage'
 import CategoryOptions from '@/components/ui/CategoryOptions'
@@ -15,6 +16,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import SearchInput from '@/components/ui/SearchInput'
 import { useAuth } from '@/context/AuthContext'
 import { useAllProducts, useCategories } from '@/hooks/useCatalogue'
+import { useTablePagesInUrl } from '@/hooks/useTablePages'
 import { activateProducts, deleteProduct } from '@/services/productService'
 import { withDescendants } from '@/utils/categories'
 import { isOutOfStock, summarizeInventory } from '@/utils/inventory'
@@ -74,7 +76,11 @@ export default function AdminProductsPage() {
       (!term || p.name.toLowerCase().includes(term)),
   )
 
-  // Ticks only count for drafts on screen, so a hidden one is never made active by accident.
+  const pages = useTablePagesInUrl(visible)
+  // Handed to the edit page, so it comes back to the same tab and page.
+  const listState = { list: params.toString() }
+
+  // Ticks only count for drafts in this list (all its pages), so a filtered-out one is never made active by accident.
   const picking = view === 'draft' && visible.length > 0
   const pickedNow = picking ? visible.filter((p) => picked.has(p.id)) : []
   const pickedWithoutPhoto = pickedNow.filter((p) => !p.image_url).length
@@ -110,6 +116,7 @@ export default function AdminProductsPage() {
         const next = new URLSearchParams(prev)
         if (value && value !== 'all') next.set(key, value)
         else next.delete(key)
+        next.delete('page')
         return next
       },
       { replace: true },
@@ -171,7 +178,14 @@ export default function AdminProductsPage() {
         </div>
         <div className="flex flex-col gap-2 p-2 sm:flex-row xl:flex-1">
           <div className="flex-1">
-            <SearchInput value={search} onChange={setSearch} placeholder="Search products…" />
+            <SearchInput
+              value={search}
+              onChange={(value) => {
+                setSearch(value)
+                if (pages.page > 1) pages.setPage(1)
+              }}
+              placeholder="Search products…"
+            />
           </div>
           <Select value={categoryId} onChange={(e) => setParam('category', e.target.value)} className="h-11 sm:w-52 xl:h-9" aria-label="Filter by category">
             <option value="">All categories</option>
@@ -241,13 +255,13 @@ export default function AdminProductsPage() {
                 </tr>
               </thead>
               <tbody>
-                {visible.map((p) => (
+                {pages.items.map((p) => (
                   <tr key={p.id} className="hover:bg-surface-muted/60">
                     <td className="text-center text-ink-subtle tabular-nums">
                       {picking ? <PickBox product={p} picked={picked.has(p.id)} onToggle={togglePick} /> : p.position}
                     </td>
                     <td>
-                      <Link to={`/admin/products/${p.id}`} className="flex items-center gap-2.5" title={p.name}>
+                      <Link to={`/admin/products/${p.id}`} state={listState} className="flex items-center gap-2.5" title={p.name}>
                         <ProductImage src={p.image_url} alt="" className="size-9 shrink-0 rounded-lg border border-border" />
                         <span className="truncate font-semibold">{p.name}</span>
                       </Link>
@@ -265,7 +279,7 @@ export default function AdminProductsPage() {
                       <PriceEdit key={p.id} product={p} onSaved={reload} />
                     </td>
                     <td className="px-1">
-                      <RowActions name={p.name} editTo={`/admin/products/${p.id}`} onDelete={isAdmin ? () => setPendingDelete(p) : undefined} busy={busyId === p.id} />
+                      <RowActions name={p.name} editTo={`/admin/products/${p.id}`} editState={listState} onDelete={isAdmin ? () => setPendingDelete(p) : undefined} busy={busyId === p.id} />
                     </td>
                   </tr>
                 ))}
@@ -274,21 +288,21 @@ export default function AdminProductsPage() {
 
             {/* Mobile list */}
             <ul className="divide-y divide-border xl:hidden">
-              {visible.map((p) => (
+              {pages.items.map((p) => (
                 <li key={p.id} className="p-3">
                   <div className="flex items-center gap-3">
                     {picking && <PickBox product={p} picked={picked.has(p.id)} onToggle={togglePick} />}
-                    <Link to={`/admin/products/${p.id}`} className="shrink-0" tabIndex={-1} aria-hidden="true">
+                    <Link to={`/admin/products/${p.id}`} state={listState} className="shrink-0" tabIndex={-1} aria-hidden="true">
                       <ProductImage src={p.image_url} alt="" className="size-14 rounded-xl border border-border" />
                     </Link>
                     <div className="min-w-0 flex-1">
-                      <Link to={`/admin/products/${p.id}`} className="line-clamp-2 text-sm font-semibold">
+                      <Link to={`/admin/products/${p.id}`} state={listState} className="line-clamp-2 text-sm font-semibold">
                         {p.position != null && <span className="mr-1.5 text-ink-subtle tabular-nums">#{p.position}</span>}
                         {p.name}
                       </Link>
                       <div className="flex items-center justify-between gap-2">
                         <StatusBadge status={p.status} />
-                        <RowActions name={p.name} editTo={`/admin/products/${p.id}`} onDelete={isAdmin ? () => setPendingDelete(p) : undefined} busy={busyId === p.id} />
+                        <RowActions name={p.name} editTo={`/admin/products/${p.id}`} editState={listState} onDelete={isAdmin ? () => setPendingDelete(p) : undefined} busy={busyId === p.id} />
                       </div>
                     </div>
                   </div>
@@ -301,6 +315,7 @@ export default function AdminProductsPage() {
                 </li>
               ))}
             </ul>
+            <TablePages pages={pages} />
           </div>
         )}
       </div>

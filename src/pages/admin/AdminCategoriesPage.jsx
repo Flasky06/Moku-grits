@@ -9,10 +9,12 @@ import Modal from '@/components/admin/Modal'
 import Notice from '@/components/admin/Notice'
 import PageHeader from '@/components/admin/PageHeader'
 import RowActions from '@/components/admin/RowActions'
+import TablePages from '@/components/admin/TablePages'
 import TableSkeleton from '@/components/admin/TableSkeleton'
 import EmptyState from '@/components/ui/EmptyState'
 import { useAuth } from '@/context/AuthContext'
 import { useAllProducts, useCategories } from '@/hooks/useCatalogue'
+import { useTablePages } from '@/hooks/useTablePages'
 import { createCategories, createCategory, deleteCategory, updateCategory } from '@/services/categoryService'
 import { buildCategoryTree, childrenOf, topLevel } from '@/utils/categories'
 import { tidyName } from '@/utils/names'
@@ -81,6 +83,8 @@ export default function AdminCategoriesPage() {
 
   const tree = buildCategoryTree(categories)
   const groups = topLevel(categories)
+  const rows = tree.flatMap((group) => [{ category: group }, ...group.children.map((c) => ({ category: c, parentName: group.name }))])
+  const pages = useTablePages(rows)
 
   // Group counts include their subcategories' products.
   const counts = useMemo(() => {
@@ -141,6 +145,7 @@ export default function AdminCategoriesPage() {
     const values = { name: newName, parent_id: newParent || null }
     if (await run(() => (editing ? updateCategory(editing.id, values) : createCategory(values)))) {
       closeForm()
+      pages.reveal(({ category: c }) => c.name === name && (c.parent_id ?? null) === values.parent_id)
       setNotice(`“${name}” ${editing ? 'saved' : 'added'}.`)
     }
   }
@@ -231,21 +236,20 @@ export default function AdminCategoriesPage() {
                 </tr>
               </thead>
               <tbody>
-                {tree
-                  .flatMap((group) => [{ category: group }, ...group.children.map((c) => ({ category: c, parentName: group.name }))])
-                  .map(({ category: c, parentName }) => (
-                    <CategoryRow
-                      key={c.id}
-                      category={c}
-                      parentName={parentName}
-                      count={counts[c.id] ?? 0}
-                      canManage={isAdmin}
-                      onEdit={openPanel}
-                      onDelete={requestDelete}
-                    />
-                  ))}
+                {pages.items.map(({ category: c, parentName }) => (
+                  <CategoryRow
+                    key={c.id}
+                    category={c}
+                    parentName={parentName}
+                    count={counts[c.id] ?? 0}
+                    canManage={isAdmin}
+                    onEdit={openPanel}
+                    onDelete={requestDelete}
+                  />
+                ))}
               </tbody>
             </table>
+            <TablePages pages={pages} />
           </div>
         )}
       </div>

@@ -7,9 +7,11 @@ import Modal from '@/components/admin/Modal'
 import Notice from '@/components/admin/Notice'
 import PageHeader from '@/components/admin/PageHeader'
 import RowActions from '@/components/admin/RowActions'
+import TablePages from '@/components/admin/TablePages'
 import TableSkeleton from '@/components/admin/TableSkeleton'
 import EmptyState from '@/components/ui/EmptyState'
 import { useAuth } from '@/context/AuthContext'
+import { useTablePages } from '@/hooks/useTablePages'
 import { tidyName } from '@/utils/names'
 
 function Row({ number, item, count, canManage, onEdit, onDelete }) {
@@ -61,6 +63,7 @@ export default function NamedListManager({
 
   const term = search.trim().toLowerCase()
   const visible = term ? items.filter((x) => x.name.toLowerCase().includes(term)) : items
+  const pages = useTablePages(visible)
   const lower = noun.toLowerCase()
 
   async function run(action) {
@@ -100,6 +103,8 @@ export default function NamedListManager({
     if (!newName.trim()) return
     const name = tidyName(newName)
     if (await run(() => (editing ? rename(editing.id, newName) : create(newName)))) {
+      if (!editing) setSearch('')
+      pages.reveal((x) => x.name === name)
       closeForm()
       setNotice(`“${name}” ${editing ? 'saved' : 'added'}.`)
     }
@@ -174,7 +179,10 @@ export default function NamedListManager({
         <TextInput
           type="search"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value)
+            pages.setPage(1)
+          }}
           placeholder={`Search ${items.length} ${title.toLowerCase()}`}
           aria-label={`Search ${title.toLowerCase()}`}
           className="mb-3 sm:max-w-xs"
@@ -200,10 +208,10 @@ export default function NamedListManager({
                 </tr>
               </thead>
               <tbody>
-                {visible.map((item, index) => (
+                {pages.items.map((item, index) => (
                   <Row
                     key={item.id}
-                    number={index + 1}
+                    number={pages.from + index}
                     item={item}
                     count={counts[item.id] ?? 0}
                     canManage={isAdmin}
@@ -213,6 +221,7 @@ export default function NamedListManager({
                 ))}
               </tbody>
             </table>
+            <TablePages pages={pages} />
           </div>
         )}
       </div>

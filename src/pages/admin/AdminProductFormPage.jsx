@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Bold, Check, Eye, Heading, List, PackageX, Pencil, Trash2 } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import { Field, PrefixInput, Select, TextInput, Toggle } from '@/components/admin/FormControls'
@@ -335,6 +335,9 @@ export default function AdminProductFormRoute() {
 
 function ProductForm({ product }) {
   const navigate = useNavigate()
+  // Back to the same tab and page of the list the owner came from.
+  const { state } = useLocation()
+  const listUrl = `/admin/products${state?.list ? `?${state.list}` : ''}`
   const { categories } = useCategories()
   const { brands } = useBrands()
   const { colors } = useColors()
@@ -393,7 +396,7 @@ function ProductForm({ product }) {
       const unused = [...earlier, ...uploadedPaths].filter((p) => p && !kept.has(p))
       await Promise.all([...new Set(unused)].map(deleteProductImage))
 
-      navigate('/admin/products')
+      navigate(listUrl)
     } catch (err) {
       setSaveError(err.message || 'Could not save the product.')
       setSaving(false)
@@ -402,7 +405,7 @@ function ProductForm({ product }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <Link to="/admin/products" className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
+      <Link to={listUrl} className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
         <ArrowLeft className="size-4" /> Products
       </Link>
 
