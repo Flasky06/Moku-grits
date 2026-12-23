@@ -20,7 +20,7 @@ function Block({ title, action, children }) {
 function CheckRow({ name, checked, onToggle }) {
   return (
     <li>
-      <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">
+      <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-3 text-sm hover:bg-surface-muted lg:py-2">
         <input type="checkbox" checked={checked} onChange={onToggle} className="peer sr-only" />
         <span
           className={`flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border transition peer-focus-visible:ring-2 peer-focus-visible:ring-brand/30 ${

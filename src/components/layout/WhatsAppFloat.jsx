@@ -14,9 +14,9 @@ export default function WhatsAppFloat() {
       target="_blank"
       rel="noreferrer"
       aria-label="Chat with us on WhatsApp"
-      className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-full bg-brand py-1.5 pr-4 pl-1.5 text-sm font-semibold text-white shadow-lift ring-2 ring-white transition hover:bg-brand-hover sm:right-6 sm:bottom-6 sm:gap-2.5 sm:pr-5 sm:text-base"
+      className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 flex items-center gap-1.5 rounded-full bg-brand p-1 pr-3 text-[13px] font-semibold text-white shadow-lift ring-2 ring-white transition hover:bg-brand-hover sm:right-6 sm:bottom-6"
     >
-      <WhatsAppIcon className="size-9 sm:size-11" />
+      <WhatsAppIcon className="size-9 sm:size-8" />
       Chat with us
     </a>
   )
