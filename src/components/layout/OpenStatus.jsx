@@ -5,10 +5,10 @@ import { openStatus } from '@/utils/openingHours'
 // "Open now · closes 21:30" with a coloured dot. Rechecks every minute.
 // tone="dark" for the blue footer, "light" for white pages.
 export default function OpenStatus({ tone = 'light', className = '' }) {
-  const [status, setStatus] = useState(() => openStatus(storeInfo.hours))
+  const [status, setStatus] = useState(() => openStatus(storeInfo.hours, storeInfo.closedDates))
 
   useEffect(() => {
-    const timer = setInterval(() => setStatus(openStatus(storeInfo.hours)), 60_000)
+    const timer = setInterval(() => setStatus(openStatus(storeInfo.hours, storeInfo.closedDates)), 60_000)
     return () => clearInterval(timer)
   }, [])
 

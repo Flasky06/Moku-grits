@@ -25,6 +25,8 @@ export const storeInfo = {
     { days: 'Saturday', time: '9:00 – 19:00', dayNumbers: [6], open: '09:00', close: '19:00' },
     { days: 'Sunday', time: 'Closed', dayNumbers: [0] },
   ],
+  // Holidays the shop is closed all day (year-month-day). Add new ones each year; past dates do no harm.
+  closedDates: ['2026-12-25', '2026-12-26', '2027-01-01'],
   // Delivery and payment promises shown under the order button on every product.
   // `icon` is 'Truck' or 'Banknote' (mapped in ProductDetailPage.jsx).
   delivery: [

@@ -251,6 +251,15 @@ export default function SiteHeader() {
       <Container className="flex h-16 items-center gap-4 md:h-[72px] md:gap-6 lg:h-20 lg:gap-10">
         <HomeLink />
         <HeaderSearch className="hidden flex-1 md:block" />
+        <a href={storeInfo.phones[0].href} className="group hidden shrink-0 items-center gap-3 md:flex">
+          <span className="flex size-10 items-center justify-center rounded-full bg-brand-soft text-brand transition group-hover:bg-brand group-hover:text-white">
+            <Phone className="size-5" aria-hidden="true" />
+          </span>
+          <span className="leading-tight">
+            <span className="block text-xs text-ink-muted">Need help? Call</span>
+            <span className="block font-semibold whitespace-nowrap tabular-nums group-hover:text-brand">{storeInfo.phones[0].display}</span>
+          </span>
+        </a>
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
