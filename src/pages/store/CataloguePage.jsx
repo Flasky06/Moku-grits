@@ -157,16 +157,6 @@ export default function CataloguePage() {
               {loading ? 'Loading…' : filtered.length ? `Showing ${pageData.from}–${pageData.to} of ${filtered.length} results` : 'No results'}
             </p>
             <div className="ml-auto flex items-center gap-2">
-              <label className="flex items-center gap-2 text-sm text-ink-muted">
-                <span className="hidden md:inline">Sort by</span>
-                <select value={sort} onChange={(e) => update({ sort: e.target.value })} className={selectClass} aria-label="Sort products">
-                  {SORT_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
               {(brands.length > 1 || selectedBrands.length > 0) && (
                 <label className="hidden items-center gap-2 text-sm text-ink-muted sm:flex">
                   <span className="hidden md:inline">Brand</span>
@@ -192,6 +182,16 @@ export default function CataloguePage() {
                   </select>
                 </label>
               )}
+              <label className="flex items-center gap-2 text-sm text-ink-muted">
+                <span className="hidden md:inline">Sort by</span>
+                <select value={sort} onChange={(e) => update({ sort: e.target.value })} className={selectClass} aria-label="Sort products">
+                  {SORT_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
           </div>
 

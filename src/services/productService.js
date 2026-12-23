@@ -6,9 +6,10 @@ import { tidyName } from '@/utils/names'
 import { uniqueSlug } from '@/utils/slug'
 
 const TABLE = 'products'
-// Every read includes the brand name (products.brand_id → brands) and the colours
+// Every read includes the brand and variation names (products.brand_id → brands,
+// products.variation_id → variations) and the colours
 // (product_colors → colors).
-const SELECT = '*, brand_ref:brands(name), color_refs:product_colors(position, color:colors(id, name))'
+const SELECT = '*, brand_ref:brands(name), variation_ref:variations(name), color_refs:product_colors(position, color:colors(id, name))'
 
 // Columns an admin may write. Anything else in a payload is ignored.
 const EDITABLE_FIELDS = [
@@ -18,6 +19,8 @@ const EDITABLE_FIELDS = [
   'description',
   'price',
   'compare_at_price',
+  'variation_id',
+  'options',
   'category_id',
   'image_url',
   'image_path',
@@ -66,13 +69,19 @@ const withStockFirst = (sort) => (a, b) => Number(isInStock(b)) - Number(isInSto
 // Postgres numeric can arrive as strings; normalise once here. `brand` and `colors` are
 // names, so the shop, filters and WhatsApp messages don't need to know about the links.
 function normalize(p) {
-  const { brand_ref, color_refs, ...rest } = p
+  const { brand_ref, variation_ref, color_refs, ...rest } = p
   const linked = color_refs ? [...color_refs].sort((a, b) => a.position - b.position).map((r) => r.color).filter(Boolean) : null
   return {
     ...rest,
     brand: brand_ref?.name ?? rest.brand ?? '',
+    variation: variation_ref?.name ?? rest.variation ?? '', // e.g. "Storage"
     price: Number(p.price),
     compare_at_price: p.compare_at_price == null ? null : Number(p.compare_at_price),
+    options: (p.options ?? []).map((o) => ({
+      ...o,
+      price: Number(o.price),
+      compare_at_price: o.compare_at_price == null ? null : Number(o.compare_at_price),
+    })),
     gallery: Array.isArray(p.gallery) ? p.gallery : [],
     specs: Array.isArray(p.specs) ? p.specs : [],
     colors: linked ? linked.map((c) => c.name) : (rest.colors ?? []),
@@ -96,10 +105,11 @@ function moveTo(list, id, position) {
 
 function demoProducts() {
   const brands = Object.fromEntries(mockStore.brands.map((b) => [b.id, b.name]))
+  const variations = Object.fromEntries(mockStore.variations.map((v) => [v.id, v.name]))
   const colors = Object.fromEntries(mockStore.colors.map((c) => [c.id, c.name]))
   return mockStore.products.map((p) => {
     const color_ids = (p.color_ids ?? []).filter((id) => colors[id])
-    return normalize({ ...p, brand: brands[p.brand_id] ?? '', color_ids, colors: color_ids.map((id) => colors[id]) })
+    return normalize({ ...p, brand: brands[p.brand_id] ?? '', variation: variations[p.variation_id] ?? '', color_ids, colors: color_ids.map((id) => colors[id]) })
   })
 }
 
@@ -121,9 +131,13 @@ function pickEditable(input) {
 
 const isPublic = (p) => p.status === 'active'
 
+// Every word must be in the name, brand or options, in any order, so "redmi 256gb" finds
+// the Redmi sold in 256GB. The description only counts when it has the whole phrase.
 function matches(p, term) {
   const t = term.toLowerCase()
-  return [p.name, p.brand, p.description].some((field) => (field ?? '').toLowerCase().includes(t))
+  if ((p.description ?? '').toLowerCase().includes(t)) return true
+  const text = [p.name, p.brand, ...(p.options ?? []).map((o) => o.name)].join(' ').toLowerCase()
+  return t.split(/\s+/).every((word) => text.includes(word))
 }
 
 // When searching, products whose name matches come before brand/description-only matches.

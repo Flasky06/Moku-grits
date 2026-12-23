@@ -116,7 +116,7 @@ src/
   pages/        Route pages (store/, admin/)
   services/     Data access — every database call lives here
   utils/        Pure helpers (prices, categories, WhatsApp links, video links, …)
-supabase/       schema.sql (the whole database setup)
+supabase/       schema.sql (the whole database setup), run-after-uat.sql (changes waiting to go live)
 brand-source/   Original logo files (not published)
 public/brand/   Logo files used by the site
 ```

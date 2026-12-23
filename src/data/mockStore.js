@@ -1,4 +1,4 @@
-import { mockBrands, mockCategories, mockColors, mockProducts, mockTeam } from '@/data/mockData'
+import { mockBrands, mockCategories, mockColors, mockProducts, mockTeam, mockVariations } from '@/data/mockData'
 
 // Editable in-browser catalogue for demo mode (no Supabase).
 // Admin changes are saved to localStorage so the storefront in the same
@@ -10,6 +10,7 @@ function seed() {
     categories: structuredClone(mockCategories),
     brands: structuredClone(mockBrands),
     colors: structuredClone(mockColors),
+    variations: structuredClone(mockVariations),
     // Shop order: featured first, then A–Z, numbered 1..N (like the live migration).
     products: structuredClone(mockProducts)
       .sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || a.name.localeCompare(b.name))
@@ -21,7 +22,10 @@ function seed() {
 function load() {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    if (Array.isArray(stored?.products) && Array.isArray(stored?.categories) && Array.isArray(stored?.brands) && Array.isArray(stored?.colors) && Array.isArray(stored?.team)) return stored
+    if (Array.isArray(stored?.products) && Array.isArray(stored?.categories) && Array.isArray(stored?.brands) && Array.isArray(stored?.colors) && Array.isArray(stored?.team)) {
+      // Demo data saved before variations existed gets the starter list.
+      return { ...stored, variations: stored.variations ?? structuredClone(mockVariations) }
+    }
   } catch {
     // Fall through to seed data.
   }
@@ -52,6 +56,9 @@ export const mockStore = {
   get colors() {
     return state.colors
   },
+  get variations() {
+    return state.variations
+  },
   get team() {
     return state.team
   },
@@ -69,6 +76,10 @@ export const mockStore = {
   },
   setColors(colors) {
     state = { ...state, colors }
+    persist()
+  },
+  setVariations(variations) {
+    state = { ...state, variations }
     persist()
   },
   setTeam(team) {

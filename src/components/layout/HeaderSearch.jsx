@@ -4,7 +4,7 @@ import { ArrowRight, Search, X } from 'lucide-react'
 import ProductImage from '@/components/product/ProductImage'
 import { useProducts } from '@/hooks/useCatalogue'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { formatPrice } from '@/utils/format'
+import { priceText } from '@/utils/options'
 
 const MAX_SUGGESTIONS = 6
 
@@ -124,7 +124,7 @@ export default function HeaderSearch({ className = '' }) {
                     <Link to={`/products/${p.slug}`} onClick={() => setOpen(false)} className="flex items-center gap-3 px-3 py-2.5 hover:bg-surface-muted">
                       <ProductImage src={p.image_url} alt="" className="size-11 shrink-0 rounded-lg" />
                       <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
-                      <span className="text-sm font-semibold whitespace-nowrap">{formatPrice(p.price)}</span>
+                      <span className="text-sm font-semibold whitespace-nowrap">{priceText(p)}</span>
                     </Link>
                   </li>
                 ))}

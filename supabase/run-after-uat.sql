@@ -1,0 +1,15 @@
+-- =============================================================================
+-- RUN AFTER UAT: database changes waiting to go live
+-- =============================================================================
+-- When: after testing on localhost is approved, and BEFORE the code is pushed.
+-- How:  Supabase → SQL Editor → paste this whole file → Run.
+--
+-- Safe to run more than once, and it keeps every product. If any part fails, nothing
+-- is changed. The table shown at the end should say "ok" on every line.
+--
+-- New database changes are added here as numbered parts. Once a part has been run on
+-- the live database, it moves to its own add-….sql file and leaves this one.
+-- schema.sql always has everything, for setting up a new database from the start.
+--
+-- Waiting now: nothing. There is no need to run this file.
+-- =============================================================================

@@ -34,8 +34,9 @@ export const INFO_PAGES = {
 const DESCRIPTION_LENGTH = 155
 
 // Removes the description editor's markup (**bold**, # headings, - bullets).
-function plain(text = '') {
-  return text
+// A product without a description has null here.
+function plain(text) {
+  return (text ?? '')
     .replace(/\*\*/g, '')
     .replace(/^\s*(#+|[-*•])\s*/gm, '')
     .replace(/\s+/g, ' ')
@@ -50,6 +51,14 @@ function shorten(text, length = DESCRIPTION_LENGTH) {
 
 const kes = (amount) => `KES ${Math.round(Number(amount)).toLocaleString('en-KE')}`
 
+// Lowest and highest option price when they differ, else null. (No '@' imports here: the
+// build script uses this file too.)
+function priceRange(product) {
+  const prices = (product.options ?? []).map((o) => Number(o.price))
+  const [low, high] = [Math.min(...prices), Math.max(...prices)]
+  return prices.length && low !== high ? { low, high } : null
+}
+
 export function pageTitle(title) {
   return title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} — Phones, Gadgets & Accessories in Nairobi`
 }
@@ -60,7 +69,7 @@ export function productTitle(product) {
 
 export function productDescription(product) {
   const text = plain(product.description)
-  const lead = `${product.name} — ${kes(product.price)} at ${SITE_NAME}, Nairobi.`
+  const lead = `${product.name} — ${priceRange(product) ? 'from ' : ''}${kes(product.price)} at ${SITE_NAME}, Nairobi.`
   return shorten(text ? `${lead} ${text}` : `${lead} Free CBD delivery, cash on delivery. Order on WhatsApp.`)
 }
 
@@ -68,6 +77,8 @@ export const productUrl = (product) => `${SITE_URL}/products/${product.slug}`
 
 // schema.org Product: lets Google show the price and stock under the search result.
 export function productJsonLd(product) {
+  const range = priceRange(product)
+  const inStock = product.is_available && (!product.options?.length || product.options.some((o) => o.is_available))
   const images = [product.image_url, ...(product.gallery ?? []).map((g) => g.url)].filter(Boolean)
   return {
     '@context': 'https://schema.org',
@@ -78,11 +89,12 @@ export function productJsonLd(product) {
     ...(product.description && { description: shorten(plain(product.description), 500) }),
     ...(product.brand && { brand: { '@type': 'Brand', name: product.brand } }),
     offers: {
-      '@type': 'Offer',
       url: productUrl(product),
-      price: Number(product.price).toFixed(2),
+      ...(range
+        ? { '@type': 'AggregateOffer', lowPrice: range.low.toFixed(2), highPrice: range.high.toFixed(2), offerCount: product.options.length }
+        : { '@type': 'Offer', price: Number(product.price).toFixed(2) }),
       priceCurrency: 'KES',
-      availability: product.is_available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       seller: { '@type': 'Organization', name: SITE_NAME },
     },
   }

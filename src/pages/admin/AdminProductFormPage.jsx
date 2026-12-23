@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Bold, Check, ExternalLink, Eye, Heading, List, PackageX, Pencil, Plus, Trash2 } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import { Field, PrefixInput, Select, TextInput, Toggle } from '@/components/admin/FormControls'
+import OptionsEditor from '@/components/admin/OptionsEditor'
 import ImageUploader, { GalleryUploader, PhotoColourSelect } from '@/components/admin/ImageUploader'
 import FormattedText from '@/components/product/FormattedText'
 import Spinner from '@/components/admin/Spinner'
@@ -11,10 +12,10 @@ import EmptyState from '@/components/ui/EmptyState'
 import { env } from '@/config/env'
 import { useAuth } from '@/context/AuthContext'
 import { categoryHint } from '@/utils/categories'
-import { useBrands, useCategories, useColors, useProductById } from '@/hooks/useCatalogue'
+import { useBrands, useCategories, useColors, useProductById, useVariations } from '@/hooks/useCatalogue'
 import { createProduct, updateProduct } from '@/services/productService'
 import { deleteProductImage } from '@/services/storageService'
-import { MAX_BOX_ITEMS, MAX_GALLERY_PHOTOS, MAX_KEY_FEATURES, emptyProductForm, formToProduct, productToForm, validateProductForm } from '@/utils/productForm'
+import { MAX_BOX_ITEMS, MAX_GALLERY_PHOTOS, MAX_KEY_FEATURES, emptyOption, emptyProductForm, formToProduct, productToForm, validateProductForm } from '@/utils/productForm'
 import { slugify } from '@/utils/slug'
 import { parseVideo } from '@/utils/video'
 
@@ -338,6 +339,7 @@ function ProductForm({ product }) {
   const { categories } = useCategories()
   const { brands } = useBrands()
   const { colors } = useColors()
+  const { variations } = useVariations()
   const { role } = useAuth()
   const [form, setForm] = useState(() => (product ? productToForm(product) : emptyProductForm))
   const [slugTouched, setSlugTouched] = useState(Boolean(product))
@@ -361,6 +363,16 @@ function ProductForm({ product }) {
   function handleImageChange({ url, path }) {
     if (path) setUploadedPaths((paths) => [...paths, path])
     setForm((f) => ({ ...f, image_url: url, image_path: path }))
+  }
+
+  // The price already typed becomes the first option's, and comes back if options are removed.
+  function addOptions() {
+    setForm((f) => ({ ...f, options: [{ ...emptyOption, price: f.price, compare_at_price: f.compare_at_price }, { ...emptyOption }] }))
+  }
+
+  function removeOptions() {
+    setForm((f) => ({ ...f, options: [], price: f.options[0].price, compare_at_price: f.options[0].compare_at_price }))
+    setErrors({})
   }
 
   async function handleSubmit(e) {
@@ -477,14 +489,33 @@ function ProductForm({ product }) {
           </Section>
 
           <Section title="Pricing">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Price" htmlFor="price" error={errors.price}>
-                <PrefixInput id="price" prefix={env.currency} type="number" inputMode="decimal" min="0" step="any" {...bind('price')} />
-              </Field>
-              <Field label="Was price (optional)" htmlFor="compare" error={errors.compare_at_price} hint="Only for discounts. Shows the old price crossed out.">
-                <PrefixInput id="compare" prefix={env.currency} type="number" inputMode="decimal" min="0" step="any" {...bind('compare_at_price')} />
-              </Field>
-            </div>
+            {form.options.length > 0 ? (
+              <OptionsEditor
+                variations={variations}
+                variationId={form.variation_id}
+                onVariation={set('variation_id')}
+                isAdmin={role === 'admin'}
+                options={form.options}
+                onChange={set('options')}
+                onRemoveAll={removeOptions}
+                error={errors.options}
+              />
+            ) : (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Price" htmlFor="price" error={errors.price}>
+                    <PrefixInput id="price" prefix={env.currency} type="number" inputMode="decimal" min="0" step="any" {...bind('price')} />
+                  </Field>
+                  <Field label="Was price (optional)" htmlFor="compare" error={errors.compare_at_price} hint="Only for discounts. Shows the old price crossed out.">
+                    <PrefixInput id="compare" prefix={env.currency} type="number" inputMode="decimal" min="0" step="any" {...bind('compare_at_price')} />
+                  </Field>
+                </div>
+                <Button variant="secondary" size="sm" icon={Plus} onClick={addOptions}>
+                  Add options with different prices
+                </Button>
+                <p className="text-xs text-ink-subtle">For one product sold in several sizes, such as a phone in 128GB and 256GB.</p>
+              </>
+            )}
           </Section>
 
           <Section title="Specifications">

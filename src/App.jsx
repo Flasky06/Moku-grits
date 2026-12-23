@@ -22,6 +22,7 @@ const AdminPhotosPage = lazy(() => import('@/pages/admin/AdminPhotosPage'))
 const AdminCategoriesPage = lazy(() => import('@/pages/admin/AdminCategoriesPage'))
 const AdminBrandsPage = lazy(() => import('@/pages/admin/AdminBrandsPage'))
 const AdminColorsPage = lazy(() => import('@/pages/admin/AdminColorsPage'))
+const AdminVariationsPage = lazy(() => import('@/pages/admin/AdminVariationsPage'))
 const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage'))
 
 export default function App() {
@@ -53,6 +54,7 @@ export default function App() {
                 <Route path="categories" element={<AdminCategoriesPage />} />
                 <Route path="brands" element={<AdminBrandsPage />} />
                 <Route path="colors" element={<AdminColorsPage />} />
+                <Route path="variations" element={<AdminVariationsPage />} />
                 <Route element={<RequireRole allow={['admin']} />}>
                   <Route path="users" element={<AdminUsersPage />} />
                 </Route>

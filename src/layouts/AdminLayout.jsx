@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { ExternalLink, FolderTree, LayoutDashboard, LogOut, Menu, Package, Palette, Tag, Users } from 'lucide-react'
+import { ExternalLink, FolderTree, Layers, LayoutDashboard, LogOut, Menu, Package, Palette, Tag, Users } from 'lucide-react'
 import Logo from '@/components/ui/Logo'
 import Drawer from '@/components/ui/Drawer'
 import { isSupabaseConfigured } from '@/config/env'
@@ -19,6 +19,7 @@ const navSections = [
       { to: '/admin/categories', label: 'Categories', icon: FolderTree, roles: ['admin', 'staff'] },
       { to: '/admin/brands', label: 'Brands', icon: Tag, roles: ['admin', 'staff'] },
       { to: '/admin/colors', label: 'Colours', icon: Palette, roles: ['admin', 'staff'] },
+      { to: '/admin/variations', label: 'Variations', icon: Layers, roles: ['admin', 'staff'] },
     ],
   },
   { title: 'Settings', items: [{ to: '/admin/users', label: 'Team', icon: Users, roles: ['admin'] }] },

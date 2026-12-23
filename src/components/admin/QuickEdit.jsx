@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Check, LoaderCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { updateProduct } from '@/services/productService'
+import { isInStock } from '@/utils/inventory'
+import { optionsOf, priceText } from '@/utils/options'
 
 // Small editors for the Products list, so everyday changes don't need the full form.
 // Each saves on its own and then calls `onSaved` so the list can refresh.
@@ -8,7 +11,19 @@ import { updateProduct } from '@/services/productService'
 const PLAIN_NUMBER = /^\d{1,9}(\.\d{1,2})?$/
 
 // Price box: type a new price, then press Enter or tap away to save. Escape undoes.
+// Products with options have several prices, so those are changed on the product page.
 export function PriceEdit({ product, onSaved }) {
+  const count = optionsOf(product).length
+  if (!count) return <SinglePrice product={product} onSaved={onSaved} />
+  return (
+    <Link to={`/admin/products/${product.id}`} className="block w-40 py-1.5 text-sm font-semibold tabular-nums hover:text-brand xl:w-36">
+      {priceText(product)}
+      <span className="block text-xs font-normal text-ink-subtle">{count} options · Edit</span>
+    </Link>
+  )
+}
+
+function SinglePrice({ product, onSaved }) {
   const original = String(product.price)
   const [value, setValue] = useState(original)
   const [state, setState] = useState('idle') // idle | saving | saved
@@ -75,7 +90,7 @@ export function PriceEdit({ product, onSaved }) {
 
 // In stock / out of stock switch. Saves straight away.
 export function StockSwitch({ product, onSaved }) {
-  const [on, setOn] = useState(Boolean(product.is_available))
+  const [on, setOn] = useState(isInStock(product))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -85,7 +100,13 @@ export function StockSwitch({ product, onSaved }) {
     setSaving(true)
     setError('')
     try {
-      await updateProduct(product.id, { is_available: next })
+      // Back in stock with every option out: they all come back, or the switch would do nothing.
+      const options = optionsOf(product)
+      const restock = next && options.length > 0 && !options.some((o) => o.is_available)
+      await updateProduct(product.id, {
+        is_available: next,
+        ...(restock && { options: options.map((o) => ({ ...o, is_available: true })) }),
+      })
       onSaved()
     } catch (err) {
       setOn(!next)

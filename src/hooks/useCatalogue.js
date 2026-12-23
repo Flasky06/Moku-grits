@@ -3,6 +3,7 @@ import { getBrands } from '@/services/brandService'
 import { getCategories, getFilledCategoryIds } from '@/services/categoryService'
 import { getColors } from '@/services/colorService'
 import { getAllProducts, getProductById, getProductBySlug, getProducts } from '@/services/productService'
+import { getVariations } from '@/services/variationService'
 
 export function useCategories() {
   const { data, ...rest } = useAsync(getCategories, [])
@@ -23,6 +24,11 @@ export function useBrands() {
 export function useColors() {
   const { data, ...rest } = useAsync(getColors, [])
   return { colors: data ?? [], ...rest }
+}
+
+export function useVariations() {
+  const { data, ...rest } = useAsync(getVariations, [])
+  return { variations: data ?? [], ...rest }
 }
 
 // `enabled: false` skips the request (e.g. suggestions while the box is closed).

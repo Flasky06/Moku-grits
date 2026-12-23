@@ -1,4 +1,5 @@
 import { formatPrice, priceParts } from '@/utils/format'
+import { hasPriceRange, priceText } from '@/utils/options'
 
 // Cards use a regular-weight price; the product page keeps a bold headline price.
 const sizes = {
@@ -16,7 +17,12 @@ export default function PriceTag({ product, size = 'sm' }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
       <p className="inline-flex items-baseline gap-0.5 leading-none text-ink">
-        <span className="sr-only">{formatPrice(product.price)}</span>
+        <span className="sr-only">{priceText(product)}</span>
+        {hasPriceRange(product) && (
+          <span className="mr-0.5 text-xs text-ink-muted" aria-hidden="true">
+            From
+          </span>
+        )}
         <span className={`text-green-700 ${s.currency}`} aria-hidden="true">
           {currency}
         </span>

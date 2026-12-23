@@ -3,12 +3,13 @@ import { mockStore } from '@/data/mockStore'
 import { tidyName } from '@/utils/names'
 import { uniqueSlug } from '@/utils/slug'
 
-// Brands and colours are both simple A–Z name lists managed in the admin. This builds
+// Brands, colours and variation names are all simple A–Z name lists managed in the admin. This builds
 // the read/add/rename/delete functions for one such list.
-//   table:   Supabase table, also the mockStore key ('brands' / 'colors')
+//   table:   Supabase table, also the mockStore key ('brands' / 'colors' / 'variations')
+//   inUseMessage: shown when the database refuses to delete an item products still use
 //   inUse:   demo mode only — error message if the item can't be deleted, else null
 //   onDelete: demo mode only — tidy products after deleting
-export function namedListService({ table, setter, inUse = () => null, onDelete = () => {} }) {
+export function namedListService({ table, setter, inUseMessage = 'Move its products to another brand first.', inUse = () => null, onDelete = () => {} }) {
   const byName = (a, b) => a.name.localeCompare(b.name)
   let cached = null // one shared request per page; any change clears it
 
@@ -105,7 +106,7 @@ export function namedListService({ table, setter, inUse = () => null, onDelete =
       return
     }
     const { error } = await supabase.from(table).delete().eq('id', id)
-    if (error?.code === '23503') throw new Error('Move its products to another brand first.')
+    if (error?.code === '23503') throw new Error(inUseMessage)
     if (error) throw error
     cached = null
   }

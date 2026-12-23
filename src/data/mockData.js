@@ -296,6 +296,8 @@ export const mockColors = [...new Set([...starterColors, ...Object.values(detail
   .sort((a, b) => a.localeCompare(b))
   .map((name) => ({ id: colorId(name), name, slug: slugify(name) }))
 
+export const mockVariations = ['Capacity', 'Length', 'Power', 'Size', 'Storage'].map((name) => ({ id: `variation-${slugify(name)}`, name, slug: slugify(name) }))
+
 export const mockProducts = rows.map(([brand, name, subcategory, price, inStock, is_featured, imageId, description], i) => ({
   id: `prod-${i + 1}`,
   brand_id: brandId(brand),

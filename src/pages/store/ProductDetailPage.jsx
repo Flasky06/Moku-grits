@@ -20,6 +20,7 @@ import { ACCENT, accentAt } from '@/utils/accents'
 import { discountPercent } from '@/utils/catalogue'
 import { categoryPath } from '@/utils/categories'
 import { isInStock } from '@/utils/inventory'
+import { mainOption, optionsOf, withOption } from '@/utils/options'
 import { enquiryLink, orderLink } from '@/utils/whatsapp'
 
 const deliveryIcons = { Truck, Banknote }
@@ -31,7 +32,12 @@ export default function ProductDetailRoute() {
 }
 
 function ProductDetailPage({ slug }) {
-  const { product, loading } = useProduct(slug)
+  const { product: saved, loading } = useProduct(slug)
+  const [optionName, setOptionName] = useState(null)
+  const options = saved ? optionsOf(saved) : []
+  const option = options.find((o) => o.name === optionName) ?? mainOption(options)
+  // From here on `product` has the picked option's price and stock.
+  const product = saved && withOption(saved, option)
   const { categories } = useCategories()
   const { products: related } = useProducts({ categoryIds: product?.category_id ? [product.category_id] : [], enabled: Boolean(product) })
   const [color, setColor] = useState(null)
@@ -83,18 +89,19 @@ function ProductDetailPage({ slug }) {
   const warrantySummary = [product.warranty_period, product.warranty_type].filter(Boolean).join(' · ')
   const hasDetails = specRows.length > 0 || inTheBox.length > 0 || warrantyRows.length > 0
   const keyFeatures = product.key_features ?? []
-  const primaryLink = inStock ? orderLink(product, chosenColor) : enquiryLink(product)
+  const choice = option && { label: product.variation || 'Option', name: option.name }
+  const primaryLink = inStock ? orderLink(product, chosenColor, choice) : enquiryLink(product, choice)
   const primaryLabel = inStock ? 'WhatsApp' : 'Ask when it’s back'
 
   return (
     <>
       <Seo
         title={product.name}
-        description={productDescription(product)}
+        description={productDescription(saved)}
         image={product.image_url || undefined}
         path={`/products/${product.slug}`}
         type="product"
-        jsonLd={productJsonLd(product)}
+        jsonLd={productJsonLd(saved)}
       />
       <Container className="pt-6 pb-28 sm:pt-8 md:pb-12">
         {/* Shop and each category link get one of the logo colours. */}
@@ -169,6 +176,34 @@ function ProductDetailPage({ slug }) {
             <ProductVideo url={product.video_url} title={product.name} className="mt-4" />
 
             <div className="mt-7 max-w-lg space-y-4 rounded-2xl border border-border bg-white p-4 sm:p-5">
+              {option && (
+                <fieldset>
+                  <legend className="text-sm font-medium">
+                    {choice.label}: <span className="text-ink-muted">{option.name}</span>
+                  </legend>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {options.map((o) => {
+                      const picked = o.name === option.name
+                      return (
+                        <button
+                          key={o.name}
+                          type="button"
+                          onClick={() => setOptionName(o.name)}
+                          aria-pressed={picked}
+                          className={`min-h-11 rounded-lg border px-3.5 py-1.5 text-left text-sm font-medium transition ${
+                            picked ? 'border-brand bg-brand-soft text-brand' : 'border-border-strong hover:border-ink-subtle'
+                          }`}
+                        >
+                          {o.name}
+                          <span className={`block text-xs font-normal ${picked ? '' : 'text-ink-muted'}`}>
+                            {o.is_available ? formatPrice(o.price) : 'Out of stock'}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </fieldset>
+              )}
               {colors.length === 1 && (
                 <p className="text-sm font-medium">
                   Colour: <span className="text-ink-muted">{colors[0]}</span>
@@ -290,7 +325,7 @@ function ProductDetailPage({ slug }) {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs text-ink-muted">{product.name}</p>
+            <p className="truncate text-xs text-ink-muted">{option ? `${option.name} · ${product.name}` : product.name}</p>
             <p className="font-bold tabular-nums">{formatPrice(product.price)}</p>
           </div>
           <a

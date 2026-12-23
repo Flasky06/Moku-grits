@@ -37,7 +37,7 @@ async function loadCatalogue() {
   const [rows, categories] = await Promise.all([
     read(
       'products',
-      'select=slug,name,price,description,image_url,gallery,is_available,category_id,updated_at,brand_ref:brands(name)&status=eq.active&order=position.asc',
+      'select=*,brand_ref:brands(name)&status=eq.active&order=position.asc',
     ),
     read('categories', 'select=id,slug,parent_id'),
   ])

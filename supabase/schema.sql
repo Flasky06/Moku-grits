@@ -31,6 +31,7 @@
 drop table if exists public.product_colors cascade;
 drop table if exists public.products cascade;
 drop table if exists public.colors cascade;
+drop table if exists public.variations cascade;
 drop table if exists public.brands cascade;
 drop table if exists public.categories cascade;
 drop table if exists public.profiles cascade;
@@ -303,6 +304,17 @@ create table public.colors (
 
 create unique index colors_name_key on public.colors (lower(name));
 
+-- What a product's options are, e.g. Storage or Length (Admin → Variations). Names only:
+-- the options and their prices are on each product.
+create table public.variations (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null check (length(trim(name)) > 0),
+  slug        text not null unique,
+  created_at  timestamptz not null default now()
+);
+
+create unique index variations_name_key on public.variations (lower(name));
+
 create table public.products (
   id                uuid primary key default gen_random_uuid(),
   name              text not null check (length(trim(name)) > 0),
@@ -313,6 +325,12 @@ create table public.products (
   price             numeric(12, 2) not null check (price >= 0),
   -- Optional "was" price for discounted items; leave null when not discounted.
   compare_at_price  numeric(12, 2) check (compare_at_price is null or compare_at_price > price),
+  -- Optional choices with their own prices, e.g. variation 'Storage' and
+  -- [{ "name": "128GB", "price": 18500, "compare_at_price": null, "is_available": true }, ...]
+  -- price and compare_at_price above are then those of the cheapest option in stock.
+  -- A variation name still used by products can't be deleted.
+  variation_id      uuid references public.variations (id) on delete restrict,
+  options           jsonb not null default '[]'::jsonb check (jsonb_typeof(options) = 'array'),
   category_id       uuid references public.categories (id) on delete set null,
   image_url         text,
   image_path        text,
@@ -347,6 +365,7 @@ create table public.products (
 
 create index products_category_id_idx on public.products (category_id);
 create index products_brand_id_idx on public.products (brand_id);
+create index products_variation_id_idx on public.products (variation_id);
 create index products_status_idx on public.products (status);
 create index products_position_idx on public.products (position);
 
@@ -459,8 +478,8 @@ grant execute on function public.reorder_products(uuid[]) to authenticated;
 -- -----------------------------------------------------------------------------
 
 grant usage on schema public to anon, authenticated;
-grant select on public.categories, public.brands, public.colors, public.products, public.product_colors to anon, authenticated;
-grant insert, update, delete on public.categories, public.brands, public.colors, public.products, public.product_colors to authenticated;
+grant select on public.categories, public.brands, public.colors, public.variations, public.products, public.product_colors to anon, authenticated;
+grant insert, update, delete on public.categories, public.brands, public.colors, public.variations, public.products, public.product_colors to authenticated;
 grant select, update on public.profiles to authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
 grant execute on function public.is_team_member() to anon, authenticated;
@@ -469,6 +488,7 @@ alter table public.profiles enable row level security;
 alter table public.categories enable row level security;
 alter table public.brands enable row level security;
 alter table public.colors enable row level security;
+alter table public.variations enable row level security;
 alter table public.products enable row level security;
 alter table public.product_colors enable row level security;
 
@@ -530,6 +550,22 @@ create policy "Admins manage colours"
 
 create policy "Team adds colours"
   on public.colors for insert
+  to authenticated
+  with check (public.is_team_member());
+
+-- variations: everyone reads; the team adds; only admins rename or delete.
+create policy "Variations are public"
+  on public.variations for select
+  using (true);
+
+create policy "Admins manage variations"
+  on public.variations for all
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+create policy "Team adds variations"
+  on public.variations for insert
   to authenticated
   with check (public.is_team_member());
 
@@ -690,6 +726,10 @@ values
   ('Navy', 'navy'),     ('Green', 'green'),         ('Red', 'red'),         ('Pink', 'pink'),
   ('Purple', 'purple'), ('Yellow', 'yellow'),       ('Orange', 'orange'),   ('Brown', 'brown'),
   ('Teal', 'teal'),     ('Midnight', 'midnight'),   ('Starlight', 'starlight'), ('Titanium', 'titanium');
+
+-- Starter variation names. Add, rename or remove them later in Admin → Variations.
+insert into public.variations (name, slug)
+values ('Storage', 'storage'), ('Capacity', 'capacity'), ('Size', 'size'), ('Length', 'length'), ('Power', 'power');
 
 
 -- -----------------------------------------------------------------------------

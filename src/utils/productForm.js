@@ -1,3 +1,5 @@
+import { tidyName } from '@/utils/names'
+import { MAX_OPTIONS, mainOption } from '@/utils/options'
 import { isValidVideoUrl } from '@/utils/video'
 
 // Form <-> product conversion and validation for the admin product editor.
@@ -16,6 +18,9 @@ export const emptyProductForm = {
   category_id: '',
   price: '',
   compare_at_price: '',
+  variation_id: '',
+  options: [], // [{ name, price, compare_at_price, is_available }], prices as typed
+  had_options: false, // so removing them all is saved too
   status: 'draft',
   is_available: true,
   is_featured: false,
@@ -43,6 +48,14 @@ export function productToForm(p) {
     category_id: p.category_id ?? '',
     price: String(p.price ?? ''),
     compare_at_price: p.compare_at_price == null ? '' : String(p.compare_at_price),
+    variation_id: p.variation_id ?? '',
+    options: (p.options ?? []).map((o) => ({
+      name: o.name,
+      price: String(o.price),
+      compare_at_price: o.compare_at_price == null ? '' : String(o.compare_at_price),
+      is_available: o.is_available,
+    })),
+    had_options: Boolean(p.options?.length),
     image_color_id: p.image_color_id ?? '',
     position: p.position == null ? '' : String(p.position),
     gallery: p.gallery ?? [],
@@ -55,6 +68,33 @@ export function productToForm(p) {
     warranty_period: p.warranty_period ?? '',
   }
 }
+
+export const emptyOption = { name: '', price: '', compare_at_price: '', is_available: true }
+
+// One message for the first problem, or '' when the options are fine.
+function optionsProblem({ options, variation_id }) {
+  if (!variation_id) return 'Choose what the options are, e.g. Storage.'
+  if (options.length < 2) return 'Add at least two options, or remove them.'
+  if (options.length > MAX_OPTIONS) return `Keep it to ${MAX_OPTIONS} options or fewer.`
+  const seen = new Set()
+  for (const [i, o] of options.entries()) {
+    const name = tidyName(o.name)
+    if (!name) return `Option ${i + 1} needs a name.`
+    if (seen.has(name.toLowerCase())) return `“${name}” is there twice.`
+    seen.add(name.toLowerCase())
+    if (!(Number(o.price) > 0)) return `Enter a price for ${name}.`
+    if (o.compare_at_price !== '' && !(Number(o.compare_at_price) > Number(o.price))) return `The was price of ${name} must be higher than its price, or empty.`
+  }
+  return ''
+}
+
+const cleanOptions = (options) =>
+  options.map((o) => ({
+    name: tidyName(o.name),
+    price: Number(o.price),
+    compare_at_price: o.compare_at_price === '' ? null : Number(o.compare_at_price),
+    is_available: o.is_available,
+  }))
 
 export function validateProductForm(form) {
   const errors = {}
@@ -69,8 +109,11 @@ export function validateProductForm(form) {
   if (form.position !== '' && !(Number.isInteger(Number(form.position)) && Number(form.position) >= 1)) {
     errors.position = 'Use a whole number from 1 up.'
   }
-  if (form.price === '' || !Number.isFinite(price) || price < 0) errors.price = 'Enter a valid price.'
-  if (compare !== null && (!Number.isFinite(compare) || compare <= price)) {
+  if (form.options.length) {
+    const problem = optionsProblem(form)
+    if (problem) errors.options = problem
+  } else if (form.price === '' || !Number.isFinite(price) || price < 0) errors.price = 'Enter a valid price.'
+  if (!form.options.length && compare !== null && (!Number.isFinite(compare) || compare <= price)) {
     errors.compare_at_price = 'Must be higher than the price, or leave empty.'
   }
   if (cleanList(form.key_features).length > MAX_KEY_FEATURES) {
@@ -92,6 +135,8 @@ export function cleanList(list) {
 }
 
 export function formToProduct(form) {
+  const options = cleanOptions(form.options)
+  const main = mainOption(options)
   return {
     name: form.name.trim(),
     slug: form.slug.trim() || form.name.trim(),
@@ -99,8 +144,10 @@ export function formToProduct(form) {
     description: form.description.trim() || null,
     video_url: form.video_url.trim() || null,
     category_id: form.category_id || null,
-    price: Number(form.price),
-    compare_at_price: form.compare_at_price === '' ? null : Number(form.compare_at_price),
+    // With options, the product's own price is that of the cheapest one in stock.
+    price: main ? main.price : Number(form.price),
+    compare_at_price: main ? main.compare_at_price : form.compare_at_price === '' ? null : Number(form.compare_at_price),
+    ...((main || form.had_options) && { options, variation_id: main ? form.variation_id : null }),
     status: form.status,
     is_available: form.is_available,
     is_featured: form.is_featured,

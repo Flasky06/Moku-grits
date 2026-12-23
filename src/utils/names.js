@@ -1,6 +1,6 @@
 // Tidies the capitals in names typed in Admin or imported from Excel, so "smart cameras" is
 // saved as "Smart Cameras". Only words in small letters change: "JBL", "iPhone" or "PowerBox"
-// stay as typed, and so does anything starting with a number, such as "20w".
+// stay as typed. Storage and battery sizes get their usual form: "128gb" → "128GB".
 
 // Written their own way, however they were typed ("tv" and "Tv" both become "TV").
 const KNOWN = Object.fromEntries(
@@ -30,4 +30,5 @@ export function tidyName(name) {
     .split(/([\s/-])/)
     .map((part, i) => tidyWord(part, i === 0))
     .join('')
+    .replace(/(\d)(gb|tb|mb|mah)\b/gi, (_, digit, unit) => digit + (/^mah$/i.test(unit) ? 'mAh' : unit.toUpperCase()))
 }
