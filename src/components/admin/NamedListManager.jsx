@@ -6,8 +6,8 @@ import { Field, TextInput } from '@/components/admin/FormControls'
 import Modal from '@/components/admin/Modal'
 import Notice from '@/components/admin/Notice'
 import PageHeader from '@/components/admin/PageHeader'
+import RowActions from '@/components/admin/RowActions'
 import TableSkeleton from '@/components/admin/TableSkeleton'
-import TextAction from '@/components/admin/TextAction'
 import EmptyState from '@/components/ui/EmptyState'
 import { useAuth } from '@/context/AuthContext'
 import { tidyName } from '@/utils/names'
@@ -19,15 +19,8 @@ function Row({ number, item, count, canManage, onEdit, onDelete }) {
       <td className="font-medium wrap-break-word">{item.name}</td>
       <td className={`tabular-nums ${count ? '' : 'text-ink-subtle'}`}>{count}</td>
       {canManage && (
-        <td className="px-1.5">
-          <div className="flex justify-end gap-1">
-            <TextAction onClick={() => onEdit(item)} label={`Edit ${item.name}`}>
-              Edit
-            </TextAction>
-            <TextAction onClick={() => onDelete(item)} label={`Delete ${item.name}`} danger>
-              Delete
-            </TextAction>
-          </div>
+        <td className="px-1">
+          <RowActions name={item.name} onEdit={() => onEdit(item)} onDelete={() => onDelete(item)} />
         </td>
       )}
     </tr>
@@ -203,7 +196,7 @@ export default function NamedListManager({
                   <th className="w-10 text-center sm:w-12">#</th>
                   <th>{noun}</th>
                   <th className="w-21 sm:w-40">Products</th>
-                  {isAdmin && <th className="w-28 text-right">Actions</th>}
+                  {isAdmin && <th className="w-24 text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody>

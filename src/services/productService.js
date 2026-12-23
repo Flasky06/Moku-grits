@@ -362,20 +362,3 @@ export async function deleteProduct(product) {
   // Remove the main photo and any gallery photos from storage.
   await Promise.all([product.image_path, ...(product.gallery ?? []).map((g) => g.path)].map(deleteProductImage))
 }
-
-// Copies a product as a draft. Photo files are shared, so the copy gets no image paths
-// (deleting the copy must not delete the original's files).
-export async function duplicateProduct(product) {
-  // The copy starts at the top (position 1), like any new product.
-  const original = { ...product }
-  delete original.position
-  return createProduct({
-    ...original,
-    name: `${product.name} (copy)`,
-    slug: `${product.slug}-copy`,
-    image_path: null,
-    gallery: (product.gallery ?? []).map((g) => ({ url: g.url, path: null })),
-    status: 'draft',
-    is_featured: false,
-  })
-}

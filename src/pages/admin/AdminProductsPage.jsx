@@ -7,15 +7,15 @@ import ConfirmDialog from '@/components/admin/ConfirmDialog'
 import { Select } from '@/components/admin/FormControls'
 import PageHeader from '@/components/admin/PageHeader'
 import { PriceEdit, StockSwitch } from '@/components/admin/QuickEdit'
+import RowActions from '@/components/admin/RowActions'
 import TableSkeleton from '@/components/admin/TableSkeleton'
-import TextAction from '@/components/admin/TextAction'
 import ProductImage from '@/components/product/ProductImage'
 import CategoryOptions from '@/components/ui/CategoryOptions'
 import EmptyState from '@/components/ui/EmptyState'
 import SearchInput from '@/components/ui/SearchInput'
 import { useAuth } from '@/context/AuthContext'
 import { useAllProducts, useCategories } from '@/hooks/useCatalogue'
-import { activateProducts, deleteProduct, duplicateProduct } from '@/services/productService'
+import { activateProducts, deleteProduct } from '@/services/productService'
 import { withDescendants } from '@/utils/categories'
 import { isOutOfStock, summarizeInventory } from '@/utils/inventory'
 
@@ -24,25 +24,6 @@ const VIEW_FILTERS = {
   active: (p) => p.status === 'active',
   draft: (p) => p.status !== 'active',
   'out-of-stock': isOutOfStock,
-}
-
-// `onDelete` is omitted for staff, who can add and edit but not delete.
-function RowActions({ product, onDuplicate, onDelete, busy }) {
-  return (
-    <div className="flex items-center justify-end gap-0.5">
-      <TextAction to={`/admin/products/${product.id}`} label={`Edit ${product.name}`}>
-        Edit
-      </TextAction>
-      <TextAction onClick={() => onDuplicate(product)} disabled={busy} label={`Copy ${product.name}`}>
-        Copy
-      </TextAction>
-      {onDelete && (
-        <TextAction onClick={() => onDelete(product)} disabled={busy} label={`Delete ${product.name}`} danger>
-          Delete
-        </TextAction>
-      )}
-    </div>
-  )
 }
 
 // Tick box for making several drafts active at once (Drafts view only).
@@ -133,19 +114,6 @@ export default function AdminProductsPage() {
       },
       { replace: true },
     )
-  }
-
-  async function handleDuplicate(product) {
-    setBusyId(product.id)
-    setError('')
-    try {
-      await duplicateProduct(product)
-      reload()
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusyId(null)
-    }
   }
 
   async function confirmDelete() {
@@ -269,7 +237,7 @@ export default function AdminProductsPage() {
                   <th className="w-21">Status</th>
                   <th className="w-22 2xl:w-37">In stock</th>
                   <th className="w-38">Price</th>
-                  <th className="w-36 text-right">Actions</th>
+                  <th className="w-24 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -296,8 +264,8 @@ export default function AdminProductsPage() {
                     <td>
                       <PriceEdit key={p.id} product={p} onSaved={reload} />
                     </td>
-                    <td className="px-1.5">
-                      <RowActions product={p} onDuplicate={handleDuplicate} onDelete={isAdmin ? setPendingDelete : undefined} busy={busyId === p.id} />
+                    <td className="px-1">
+                      <RowActions name={p.name} editTo={`/admin/products/${p.id}`} onDelete={isAdmin ? () => setPendingDelete(p) : undefined} busy={busyId === p.id} />
                     </td>
                   </tr>
                 ))}
@@ -320,7 +288,7 @@ export default function AdminProductsPage() {
                       </Link>
                       <div className="flex items-center justify-between gap-2">
                         <StatusBadge status={p.status} />
-                        <RowActions product={p} onDuplicate={handleDuplicate} onDelete={isAdmin ? setPendingDelete : undefined} busy={busyId === p.id} />
+                        <RowActions name={p.name} editTo={`/admin/products/${p.id}`} onDelete={isAdmin ? () => setPendingDelete(p) : undefined} busy={busyId === p.id} />
                       </div>
                     </div>
                   </div>

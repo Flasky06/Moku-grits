@@ -8,8 +8,8 @@ import { Field, Select, TextInput } from '@/components/admin/FormControls'
 import Modal from '@/components/admin/Modal'
 import Notice from '@/components/admin/Notice'
 import PageHeader from '@/components/admin/PageHeader'
+import RowActions from '@/components/admin/RowActions'
 import TableSkeleton from '@/components/admin/TableSkeleton'
-import TextAction from '@/components/admin/TextAction'
 import EmptyState from '@/components/ui/EmptyState'
 import { useAuth } from '@/context/AuthContext'
 import { useAllProducts, useCategories } from '@/hooks/useCatalogue'
@@ -59,15 +59,8 @@ function CategoryRow({ category, parentName, count, canManage, onEdit, onDelete 
         </Link>
       </td>
       {canManage && (
-        <td className="px-1.5">
-          <div className="flex justify-end gap-1">
-            <TextAction onClick={() => onEdit(category)} label={`Edit ${category.name}`}>
-              Edit
-            </TextAction>
-            <TextAction onClick={() => onDelete(category)} label={`Delete ${category.name}`} danger>
-              Delete
-            </TextAction>
-          </div>
+        <td className="px-1">
+          <RowActions name={category.name} onEdit={() => onEdit(category)} onDelete={() => onDelete(category)} />
         </td>
       )}
     </tr>
@@ -234,7 +227,7 @@ export default function AdminCategoriesPage() {
                   <th>Category</th>
                   <th className="hidden sm:table-cell">Subcategory</th>
                   <th className="w-21 sm:w-28">Products</th>
-                  {isAdmin && <th className="w-24 text-right sm:w-28">Actions</th>}
+                  {isAdmin && <th className="w-24 text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody>

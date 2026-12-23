@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { RefreshCw, X } from 'lucide-react'
+import { RefreshCw, X, Trash2 } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
 import { Field, Select, TextInput } from '@/components/admin/FormControls'
@@ -268,8 +268,8 @@ export default function AdminUsersPage() {
                                 >
                                   {m.is_active ? 'Turn off' : 'Turn on'}
                                 </Button>
-                                <Button variant="ghost" size="sm" onClick={() => setPendingDelete(m)} aria-label={`Delete ${m.username}`} className="hover:text-danger">
-                                  Delete
+                                <Button variant="ghost" size="sm" onClick={() => setPendingDelete(m)} aria-label={`Delete ${m.username}`} title="Delete" className="hover:text-danger">
+                                  <Trash2 className="size-4" aria-hidden="true" />
                                 </Button>
                               </>
                             )}
