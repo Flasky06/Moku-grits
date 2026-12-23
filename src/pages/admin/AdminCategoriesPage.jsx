@@ -33,17 +33,22 @@ function ParentSelect({ id, groups, value, onChange, excludeId, className = '' }
   )
 }
 
-// Groups are bold on a shaded row with their subcategories below. On phones there is room for
-// one name column, so subcategories are set in instead of having their own.
+// One row each, with the main category and the subcategory side by side. A main category's own
+// row has a dash. Phones have room for one name column, so the main category goes underneath.
 // `canManage`: admins can rename, move and delete; staff only add.
-function CategoryRow({ category, count, canManage, onEdit, onDelete }) {
-  const isGroup = !category.parent_id
+function CategoryRow({ category, parentName, count, canManage, onEdit, onDelete }) {
   return (
-    <tr className={isGroup ? 'bg-surface-muted/70' : 'hover:bg-surface-muted/60'}>
-      <td className={`wrap-break-word ${isGroup ? 'font-semibold' : 'pl-7'}`}>
-        {isGroup ? category.name : <span className="sm:hidden">{category.name}</span>}
+    <tr className="hover:bg-surface-muted/60">
+      <td className="font-medium wrap-break-word">
+        <span className="max-sm:hidden">{parentName ?? category.name}</span>
+        <span className="sm:hidden">
+          {category.name}
+          {parentName && <span className="block text-xs font-normal text-ink-subtle">{parentName}</span>}
+        </span>
       </td>
-      <td className="hidden wrap-break-word sm:table-cell">{!isGroup && category.name}</td>
+      <td className="hidden wrap-break-word sm:table-cell">
+        {parentName ? category.name : <span className="text-ink-subtle">—</span>}
+      </td>
       <td>
         <Link
           to={`/admin/products?category=${category.id}`}
@@ -234,11 +239,12 @@ export default function AdminCategoriesPage() {
               </thead>
               <tbody>
                 {tree
-                  .flatMap((group) => [group, ...group.children])
-                  .map((c) => (
+                  .flatMap((group) => [{ category: group }, ...group.children.map((c) => ({ category: c, parentName: group.name }))])
+                  .map(({ category: c, parentName }) => (
                     <CategoryRow
                       key={c.id}
                       category={c}
+                      parentName={parentName}
                       count={counts[c.id] ?? 0}
                       canManage={isAdmin}
                       onEdit={openPanel}
