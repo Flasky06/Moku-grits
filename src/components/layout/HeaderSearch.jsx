@@ -8,8 +8,8 @@ import { formatPrice } from '@/utils/format'
 
 const MAX_SUGGESTIONS = 6
 
-// Always-visible search. It looks through the whole shop, so typing leaves the category or
-// offers being browsed.
+// Always-visible search. It looks through the whole shop, so typing leaves the category
+// being browsed.
 // On the shop page it filters results live; elsewhere it shows quick suggestions.
 export default function HeaderSearch({ className = '' }) {
   const navigate = useNavigate()
@@ -49,7 +49,6 @@ export default function HeaderSearch({ className = '' }) {
         if (value) {
           p.set('q', value)
           p.delete('category')
-          p.delete('offers')
         } else {
           p.delete('q')
         }

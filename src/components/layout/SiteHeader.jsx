@@ -8,7 +8,7 @@ import Drawer from '@/components/ui/Drawer'
 import Logo from '@/components/ui/Logo'
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
 import { storeInfo } from '@/config/store'
-import { useCategories, useHasOffers, useProducts } from '@/hooks/useCatalogue'
+import { useCategories, useProducts } from '@/hooks/useCatalogue'
 import { buildCategoryTree, findBySlug, topLevel } from '@/utils/categories'
 import { accentAt } from '@/utils/accents'
 import { generalEnquiryLink } from '@/utils/whatsapp'
@@ -37,7 +37,66 @@ function TopBar() {
   )
 }
 
-// Category links under the header, with "Offers" always in view at the end. Scrolls sideways when there are many categories:
+const DRIFT_SPEED = 15 // pixels a second
+
+// Slowly moves a sideways-scrolling row to its end and back, so people see there is more.
+// Stops while someone points at it, touches it or tabs through it, so links are easy to
+// hit, and never moves for people who ask their device for less motion.
+function useSlowDrift(scrollerRef, enabled) {
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el || !enabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const area = el.closest('nav') ?? el
+    let frame
+    let last = performance.now()
+    let waitUntil = last + 2000
+    let position = el.scrollLeft
+    let direction = 1
+    let pointing = false
+    let tabbing = false
+
+    function step(now) {
+      const seconds = Math.min(now - last, 50) / 1000
+      last = now
+      const end = el.scrollWidth - el.clientWidth
+      if (pointing || tabbing || now < waitUntil || end < 8) {
+        position = el.scrollLeft
+      } else {
+        if (Math.abs(el.scrollLeft - position) > 2) position = el.scrollLeft // moved by hand
+        position = Math.min(end, Math.max(0, position + direction * DRIFT_SPEED * seconds))
+        el.scrollLeft = position
+        if (position === (direction > 0 ? end : 0)) {
+          direction = -direction
+          waitUntil = now + 2000
+        }
+      }
+      frame = requestAnimationFrame(step)
+    }
+
+    const onEnter = () => (pointing = true)
+    const onLeave = (e) => {
+      pointing = false
+      // After a swipe, let the row settle and give time to read it.
+      waitUntil = performance.now() + (e.pointerType === 'mouse' ? 1500 : 4000)
+    }
+    const onFocus = (e) => (tabbing = e.target.matches(':focus-visible'))
+    const onBlur = () => (tabbing = false)
+    area.addEventListener('pointerenter', onEnter)
+    area.addEventListener('pointerleave', onLeave)
+    area.addEventListener('focusin', onFocus)
+    area.addEventListener('focusout', onBlur)
+    frame = requestAnimationFrame(step)
+    return () => {
+      cancelAnimationFrame(frame)
+      area.removeEventListener('pointerenter', onEnter)
+      area.removeEventListener('pointerleave', onLeave)
+      area.removeEventListener('focusin', onFocus)
+      area.removeEventListener('focusout', onBlur)
+    }
+  }, [scrollerRef, enabled])
+}
+
+// Category links under the header. Scrolls sideways when there are many categories:
 // edges fade and (on larger screens) arrow buttons appear only where more links are hidden.
 function CategoryNav() {
   const { categories } = useCategories()
@@ -45,10 +104,8 @@ function CategoryNav() {
   const [params] = useSearchParams()
   // The row shows groups; browsing a subcategory highlights its group.
   const groups = topLevel(categories)
-  const showOffers = useHasOffers()
-  const onOffers = pathname === '/' && params.get('offers') === '1'
   const selected = pathname === '/' ? findBySlug(categories, params.get('category') ?? '') : null
-  const current = pathname !== '/' || onOffers ? null : !selected ? '' : selected.parent_id ? categories.find((c) => c.id === selected.parent_id)?.slug : selected.slug
+  const current = pathname !== '/' ? null : !selected ? '' : selected.parent_id ? categories.find((c) => c.id === selected.parent_id)?.slug : selected.slug
   const scrollerRef = useRef(null)
   const [edges, setEdges] = useState({ left: false, right: false })
   const [width, setWidth] = useState(0)
@@ -56,7 +113,9 @@ function CategoryNav() {
   const updateEdges = useCallback(() => {
     const el = scrollerRef.current
     if (!el) return
-    setEdges({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 })
+    const left = el.scrollLeft > 4
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+    setEdges((now) => (now.left === left && now.right === right ? now : { left, right }))
   }, [])
 
   // The row can mount before it has a size (e.g. while a lazy route loads), so track its width.
@@ -83,6 +142,9 @@ function CategoryNav() {
     updateEdges()
   }, [current, categories.length, width, updateEdges])
 
+  // Inside a category the row stays still, so the highlighted one stays in view.
+  useSlowDrift(scrollerRef, !current)
+
   const scrollBy = (dir) => scrollerRef.current?.scrollBy({ left: dir * 320, behavior: 'smooth' })
 
   const link = (active) =>
@@ -96,37 +158,26 @@ function CategoryNav() {
 
   return (
     <nav aria-label="Categories" className="bg-brand">
-      <Container className="flex items-center gap-4">
-        <div className="relative min-w-0 flex-1">
-          {edges.left && (
-            <button type="button" onClick={() => scrollBy(-1)} aria-label="Scroll categories left" className={`${arrow} -left-2`}>
-              <ChevronLeft className="size-4" />
-            </button>
-          )}
-          <div ref={scrollerRef} onScroll={updateEdges} className={`scrollbar-none flex gap-6 overflow-x-auto [overflow-anchor:none] ${fade}`}>
-            <Link to="/" className={link(current === '')} aria-current={current === '' ? 'page' : undefined}>
-              All products
-            </Link>
-            {groups.map((c) => (
-              <Link key={c.id} to={`/?category=${c.slug}`} className={link(current === c.slug)} aria-current={current === c.slug ? 'page' : undefined}>
-                {c.name}
-              </Link>
-            ))}
-          </div>
-          {edges.right && (
-            <button type="button" onClick={() => scrollBy(1)} aria-label="Scroll categories right" className={`${arrow} right-0`}>
-              <ChevronRight className="size-4" />
-            </button>
-          )}
-        </div>
-        {showOffers && (
-          <Link
-            to="/?offers=1&sort=discount" // biggest discounts first
-            aria-current={onOffers ? 'page' : undefined}
-            className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${onOffers ? 'bg-white text-sale' : 'bg-sale text-white hover:bg-white hover:text-sale'}`}
-          >
-            Offers
+      <Container className="relative">
+        {edges.left && (
+          <button type="button" onClick={() => scrollBy(-1)} aria-label="Scroll categories left" className={`${arrow} left-2`}>
+            <ChevronLeft className="size-4" />
+          </button>
+        )}
+        <div ref={scrollerRef} onScroll={updateEdges} className={`scrollbar-none flex gap-6 overflow-x-auto [overflow-anchor:none] ${fade}`}>
+          <Link to="/" className={link(current === '')} aria-current={current === '' ? 'page' : undefined}>
+            All products
           </Link>
+          {groups.map((c) => (
+            <Link key={c.id} to={`/?category=${c.slug}`} className={link(current === c.slug)} aria-current={current === c.slug ? 'page' : undefined}>
+              {c.name}
+            </Link>
+          ))}
+        </div>
+        {edges.right && (
+          <button type="button" onClick={() => scrollBy(1)} aria-label="Scroll categories right" className={`${arrow} right-2`}>
+            <ChevronRight className="size-4" />
+          </button>
         )}
       </Container>
     </nav>
@@ -183,7 +234,7 @@ function MobileMenu({ onClose }) {
       }
     >
       <nav className="space-y-1 p-3">
-        <Link to="/" onClick={onClose} className={rowClass(onShop && !currentSlug && !params.get('q') && !params.get('offers'))}>
+        <Link to="/" onClick={onClose} className={rowClass(onShop && !currentSlug && !params.get('q'))}>
           Shop all products
         </Link>
         <p className="px-3 pt-3 pb-1 text-xs font-semibold tracking-wider text-ink-subtle uppercase">Categories</p>

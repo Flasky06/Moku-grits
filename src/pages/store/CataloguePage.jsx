@@ -36,7 +36,6 @@ export default function CataloguePage() {
   const query = params.get('q') ?? ''
   const categorySlug = params.get('category') ?? ''
   const sort = params.get('sort') ?? 'featured'
-  const offers = params.get('offers') === '1'
   const min = parsePrice(params.get('min'))
   const max = parsePrice(params.get('max'))
   const selectedBrands = parseBrands(params.get('brand'))
@@ -59,10 +58,10 @@ export default function CataloguePage() {
     return counts
   }, [products])
   // Brand counts reflect the current category and price, but not the brand selection itself.
-  const brands = brandList(filterCatalogue(products, { categoryIds, min, max, offers }))
+  const brands = brandList(filterCatalogue(products, { categoryIds, min, max }))
   // Slider range ignores the price filter itself, so the handles can always be widened again.
-  const bounds = priceBounds(filterCatalogue(products, { categoryIds, brands: selectedBrands, offers }))
-  const filtered = filterCatalogue(products, { categoryIds, min, max, brands: selectedBrands, offers })
+  const bounds = priceBounds(filterCatalogue(products, { categoryIds, brands: selectedBrands }))
+  const filtered = filterCatalogue(products, { categoryIds, min, max, brands: selectedBrands })
   const pageData = paginate(filtered, page, perPage)
 
   function update(next, { keepPage = false } = {}) {
@@ -98,16 +97,16 @@ export default function CataloguePage() {
     />
   )
 
-  const title = category?.name ?? (query ? `Results for “${query}”` : offers ? 'Offers' : 'Shop')
-  const hasFilters = query || category || offers || selectedBrands.length || min != null || max != null
+  const title = category?.name ?? (query ? `Results for “${query}”` : 'Shop')
+  const hasFilters = query || category || selectedBrands.length || min != null || max != null
   const waitingForCategories = categorySlug && !categories.length
   // The home page and each category are worth indexing; searches and filtered views aren't.
-  const indexable = !query && !offers && !selectedBrands.length && min == null && max == null && (!categorySlug || category)
+  const indexable = !query && !selectedBrands.length && min == null && max == null && (!categorySlug || category)
 
   return (
     <Container className="py-6 sm:py-8">
       <Seo
-        title={category?.name ?? (query || offers ? title : null)}
+        title={category?.name ?? (query ? title : null)}
         description={
           category
             ? `Shop ${category.name.toLowerCase()} at Moku Grits, Nairobi. Free delivery in the CBD, cash on delivery. Order on WhatsApp.`
@@ -171,7 +170,6 @@ export default function CataloguePage() {
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {query && <FilterTag onRemove={() => update({ q: null })}>Search: {query}</FilterTag>}
               {category && <FilterTag onRemove={() => update({ category: null })}>{category.name}</FilterTag>}
-              {offers && <FilterTag onRemove={() => update({ offers: null })}>Offers</FilterTag>}
               {selectedBrands.map((b) => (
                 <FilterTag key={b} onRemove={() => update({ brand: selectedBrands.filter((x) => x !== b).join(',') })}>
                   {b}
