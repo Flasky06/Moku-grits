@@ -212,7 +212,7 @@ function MobileMenu({ onClose }) {
   const rowClass = (active) =>
     `flex items-center justify-between rounded-xl px-3 py-3 text-sm font-medium ${active ? 'bg-brand-soft text-brand' : 'text-ink hover:bg-surface-muted'}`
   const subClass = (active) =>
-    `flex items-center justify-between rounded-lg px-3 py-2 text-sm ${active ? 'bg-brand-soft font-semibold text-brand' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'}`
+    `block rounded-lg px-3 py-2 text-sm ${active ? 'bg-brand-soft font-semibold text-brand' : 'text-ink-muted hover:bg-surface-muted hover:text-ink'}`
 
   return (
     <Drawer
@@ -275,7 +275,6 @@ function MobileMenu({ onClose }) {
                   className={subClass(currentSlug === c.slug)}
                 >
                   {c.name}
-                  <span className="text-xs text-ink-subtle tabular-nums">{counts[c.id]}</span>
                 </Link>
               ))}
             </div>

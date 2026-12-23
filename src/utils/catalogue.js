@@ -24,15 +24,13 @@ export function filterCatalogue(products, { categoryIds = [], min, max, brands =
   )
 }
 
-// Distinct brands with product counts, alphabetical with "Generic" last: [{ name, count }].
+// Distinct brands, alphabetical with "Generic" last: [{ name }].
 export function brandList(products) {
   const byKey = new Map()
   for (const p of products) {
     const key = brandKey(p.brand)
     if (!key) continue
-    const entry = byKey.get(key) ?? { name: p.brand.trim(), count: 0 }
-    entry.count++
-    byKey.set(key, entry)
+    if (!byKey.has(key)) byKey.set(key, { name: p.brand.trim() })
   }
   const isGeneric = (b) => brandKey(b.name) === 'generic'
   return [...byKey.values()].sort((a, b) => isGeneric(a) - isGeneric(b) || a.name.localeCompare(b.name))

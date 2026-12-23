@@ -60,12 +60,10 @@ export default function CataloguePage() {
     for (const p of products) counts[p.category_id] = (counts[p.category_id] ?? 0) + 1
     return counts
   }, [products])
-  // Type counts reflect the price and brand, but not the type selection itself.
+  // Types with products in the current price and brand, plus any already ticked.
   const typeMatches = filterCatalogue(products, { min, max, brands: selectedBrands })
-  const types = allTypes
-    .map((t) => ({ ...t, count: typeMatches.filter((p) => p.category_id === t.id).length }))
-    .filter((t) => t.count || selectedTypes.some((s) => s.id === t.id))
-  // Brand counts reflect the current category and price, but not the brand selection itself.
+  const types = allTypes.filter((t) => selectedTypes.includes(t) || typeMatches.some((p) => p.category_id === t.id))
+  // Brands in the current category and price, whichever brand is picked.
   const brands = brandList(filterCatalogue(products, { categoryIds, min, max }))
   const brandChoice =
     selectedBrands.length === 1
@@ -184,7 +182,7 @@ export default function CataloguePage() {
                     )}
                     {brands.map((b) => (
                       <option key={b.name} value={b.name}>
-                        {b.name} ({b.count})
+                        {b.name}
                       </option>
                     ))}
                   </select>

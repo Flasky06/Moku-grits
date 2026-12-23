@@ -17,7 +17,7 @@ function Block({ title, action, className = '', children }) {
   )
 }
 
-function CheckRow({ name, count, checked, onToggle }) {
+function CheckRow({ name, checked, onToggle }) {
   return (
     <li>
       <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">
@@ -31,7 +31,6 @@ function CheckRow({ name, count, checked, onToggle }) {
           {checked && <Check className="size-3" strokeWidth={3} />}
         </span>
         <span className={`flex-1 ${checked ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{name}</span>
-        <span className="text-xs text-ink-subtle tabular-nums">{count}</span>
       </label>
     </li>
   )
@@ -82,7 +81,7 @@ function BrandFilter({ brands, selected, onChange }) {
       ) : (
         <ul className="space-y-0.5">
           {visible.map((b) => (
-            <CheckRow key={b.name} name={b.name} count={b.count} checked={isSelected(b.name)} onToggle={() => toggle(b.name)} />
+            <CheckRow key={b.name} name={b.name} checked={isSelected(b.name)} onToggle={() => toggle(b.name)} />
           ))}
         </ul>
       )}
@@ -97,7 +96,7 @@ function BrandFilter({ brands, selected, onChange }) {
 }
 
 // Left side on computers, drawer content on phones and tablets.
-// `types`: what products are, [{ slug, name, count }]; empty inside a category, which lists its
+// `types`: what products are, [{ slug, name }]; empty inside a category, which lists its
 // subcategories instead. `priceBounds` is the cheapest–dearest price the slider can narrow.
 // Brands show here on phones only; wider screens have them in a list above the products.
 export default function ShopFilters({ types, selectedTypes, onTypes, brands, selectedBrands, onBrands, min, max, priceBounds, onPrice }) {
@@ -109,7 +108,7 @@ export default function ShopFilters({ types, selectedTypes, onTypes, brands, sel
         <Block title="Product type" action={selectedTypes.length > 0 && <ClearButton onClick={() => onTypes([])} />}>
           <ul className="space-y-0.5">
             {types.map((t) => (
-              <CheckRow key={t.slug} name={t.name} count={t.count} checked={selectedTypes.includes(t.slug)} onToggle={() => toggleType(t.slug)} />
+              <CheckRow key={t.slug} name={t.name} checked={selectedTypes.includes(t.slug)} onToggle={() => toggleType(t.slug)} />
             ))}
           </ul>
         </Block>
