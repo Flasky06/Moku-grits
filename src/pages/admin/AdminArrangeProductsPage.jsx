@@ -115,24 +115,12 @@ export default function AdminArrangeProductsPage() {
             <Button to="/admin/products" variant="secondary">
               Back to products
             </Button>
-            {dirty && (
-              <Button variant="ghost" onClick={() => change(null)} disabled={saving}>
-                Undo changes
-              </Button>
-            )}
             <Button onClick={handleSave} loading={saving} disabled={!dirty}>
               Save order
             </Button>
           </>
         }
       />
-
-      {error && <p className="mb-4 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}
-      {saved && !dirty && (
-        <p className="mb-4 flex items-center gap-2 rounded-xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand">
-          <CircleCheck className="size-4" aria-hidden="true" /> Order saved. The shop now shows products in this order.
-        </p>
-      )}
 
       {loading && !products.length ? (
         <Spinner />
@@ -144,7 +132,7 @@ export default function AdminArrangeProductsPage() {
               <li
                 key={p.id}
                 ref={(el) => (el ? rowRefs.current.set(p.id, el) : rowRefs.current.delete(p.id))}
-                className={`flex items-center gap-2 py-2 pr-2 pl-1 sm:gap-3 sm:pr-4 ${
+                className={`flex items-center gap-1 py-2 pr-1 pl-1 sm:gap-3 sm:pr-4 ${
                   dragging ? 'relative z-10 bg-brand-soft shadow-lg ring-2 ring-brand' : 'bg-surface'
                 }`}
               >
@@ -165,10 +153,10 @@ export default function AdminArrangeProductsPage() {
                 >
                   <GripVertical className="size-5" />
                 </button>
-                <span className="w-7 shrink-0 text-center text-sm font-semibold text-ink-subtle tabular-nums">{i + 1}</span>
+                <span className="w-6 shrink-0 text-center sm:w-7 text-sm font-semibold text-ink-subtle tabular-nums">{i + 1}</span>
                 <ProductImage src={p.image_url} alt="" className="size-11 shrink-0 rounded-lg border border-border" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{p.name}</span>
+                <span className="min-w-0 flex-1 max-sm:pl-1">
+                  <span className="line-clamp-3 text-sm font-semibold sm:line-clamp-2">{p.name}</span>
                   <span className="flex items-center gap-2 text-xs text-ink-subtle">
                     <span className="truncate">{categoryName[p.category_id] ?? 'Uncategorised'}</span>
                     {p.status !== 'active' && <StatusBadge status={p.status} />}
@@ -191,12 +179,30 @@ export default function AdminArrangeProductsPage() {
         </ol>
       )}
 
-      {dirty && (
-        <div className="sticky bottom-4 mt-4 flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-3 shadow-lg">
-          <p className="text-sm text-ink-muted">You have unsaved changes.</p>
-          <Button onClick={handleSave} loading={saving}>
-            Save order
-          </Button>
+      {/* Messages stay down here: anything appearing above the list would move it during a drag. */}
+      {(dirty || saved || error) && (
+        <div className="sticky bottom-4 z-20 mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-border bg-surface p-3 shadow-lg">
+          {error ? (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          ) : dirty ? (
+            <p className="text-sm text-ink-muted">You have unsaved changes.</p>
+          ) : (
+            <p role="status" className="flex items-center gap-2 text-sm font-medium text-brand">
+              <CircleCheck className="size-4 shrink-0" aria-hidden="true" /> Order saved. The shop now shows products in this order.
+            </p>
+          )}
+          {dirty && (
+            <div className="flex gap-2">
+              <Button variant="ghost" onClick={() => change(null)} disabled={saving}>
+                Undo changes
+              </Button>
+              <Button onClick={handleSave} loading={saving}>
+                Save order
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </>

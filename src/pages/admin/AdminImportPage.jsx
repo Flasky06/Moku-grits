@@ -308,17 +308,20 @@ export default function AdminImportPage() {
           const brand = brands.find((b) => b.id === row.brand_id)?.name
           const category = categories.find((c) => c.id === row.category_id)?.name
           const price = row.price && !row.errors.price ? formatPrice(Number(row.price)) : null
+          const badge = `rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS[row.status].look}`
           return (
             <li key={row.line} className={`${card} overflow-hidden`}>
               <div className="flex items-center gap-2 p-3 sm:gap-3 sm:px-4">
                 <span className="w-11 shrink-0 text-xs text-ink-subtle">Row {row.line}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{row.name || 'No name'}</span>
+                  <span className="line-clamp-3 text-sm font-semibold sm:line-clamp-2">{row.name || 'No name'}</span>
                   <span className="block truncate text-xs text-ink-subtle">
                     {row.status === 'skip' ? row.reason : [brand, category, price].filter(Boolean).join(' · ') || 'Nothing filled in yet'}
                   </span>
+                  {/* Under the name on phones, so the name has room. */}
+                  <span className={`mt-1.5 inline-block sm:hidden ${badge}`}>{STATUS[row.status].label}</span>
                 </span>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS[row.status].look}`}>{STATUS[row.status].label}</span>
+                <span className={`hidden shrink-0 sm:block ${badge}`}>{STATUS[row.status].label}</span>
                 <span className="flex shrink-0">
                   <button
                     type="button"
