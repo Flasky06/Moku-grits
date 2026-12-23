@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { ChevronDown, ChevronLeft, ChevronRight, Menu, Phone } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Menu, Phone, Truck } from 'lucide-react'
 import HeaderSearch from '@/components/layout/HeaderSearch'
+import OpenStatus from '@/components/layout/OpenStatus'
 import Container from '@/components/ui/Container'
 import Drawer from '@/components/ui/Drawer'
 import Logo from '@/components/ui/Logo'
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
 import { storeInfo } from '@/config/store'
-import { useCategories, useProducts } from '@/hooks/useCatalogue'
+import { useCategories, useHasOffers, useProducts } from '@/hooks/useCatalogue'
 import { buildCategoryTree, findBySlug, topLevel } from '@/utils/categories'
 import { accentAt } from '@/utils/accents'
 import { generalEnquiryLink } from '@/utils/whatsapp'
@@ -20,7 +21,23 @@ function HomeLink() {
   )
 }
 
-// Category links under the header. Scrolls sideways when there are many categories:
+// Slim bar at the very top: the delivery promise, and on larger screens whether the shop is open.
+function TopBar() {
+  return (
+    <div className="bg-brand-deep text-white">
+      <Container className="flex h-8 items-center justify-center gap-6 text-xs font-medium sm:justify-between">
+        <p className="flex items-center gap-2">
+          <Truck className="size-4 text-gold" aria-hidden="true" /> {storeInfo.delivery[0].text}
+        </p>
+        <div className="hidden sm:block">
+          <OpenStatus tone="dark" />
+        </div>
+      </Container>
+    </div>
+  )
+}
+
+// Category links under the header, with "Offers" always in view at the end. Scrolls sideways when there are many categories:
 // edges fade and (on larger screens) arrow buttons appear only where more links are hidden.
 function CategoryNav() {
   const { categories } = useCategories()
@@ -28,8 +45,10 @@ function CategoryNav() {
   const [params] = useSearchParams()
   // The row shows groups; browsing a subcategory highlights its group.
   const groups = topLevel(categories)
+  const showOffers = useHasOffers()
+  const onOffers = pathname === '/' && params.get('offers') === '1'
   const selected = pathname === '/' ? findBySlug(categories, params.get('category') ?? '') : null
-  const current = pathname !== '/' ? null : !selected ? '' : selected.parent_id ? categories.find((c) => c.id === selected.parent_id)?.slug : selected.slug
+  const current = pathname !== '/' || onOffers ? null : !selected ? '' : selected.parent_id ? categories.find((c) => c.id === selected.parent_id)?.slug : selected.slug
   const scrollerRef = useRef(null)
   const [edges, setEdges] = useState({ left: false, right: false })
   const [width, setWidth] = useState(0)
@@ -77,26 +96,37 @@ function CategoryNav() {
 
   return (
     <nav aria-label="Categories" className="bg-brand">
-      <Container className="relative">
-        {edges.left && (
-          <button type="button" onClick={() => scrollBy(-1)} aria-label="Scroll categories left" className={`${arrow} left-2`}>
-            <ChevronLeft className="size-4" />
-          </button>
-        )}
-        <div ref={scrollerRef} onScroll={updateEdges} className={`scrollbar-none flex gap-6 overflow-x-auto [overflow-anchor:none] ${fade}`}>
-          <Link to="/" className={link(current === '')} aria-current={current === '' ? 'page' : undefined}>
-            All products
-          </Link>
-          {groups.map((c) => (
-            <Link key={c.id} to={`/?category=${c.slug}`} className={link(current === c.slug)} aria-current={current === c.slug ? 'page' : undefined}>
-              {c.name}
+      <Container className="flex items-center gap-4">
+        <div className="relative min-w-0 flex-1">
+          {edges.left && (
+            <button type="button" onClick={() => scrollBy(-1)} aria-label="Scroll categories left" className={`${arrow} -left-2`}>
+              <ChevronLeft className="size-4" />
+            </button>
+          )}
+          <div ref={scrollerRef} onScroll={updateEdges} className={`scrollbar-none flex gap-6 overflow-x-auto [overflow-anchor:none] ${fade}`}>
+            <Link to="/" className={link(current === '')} aria-current={current === '' ? 'page' : undefined}>
+              All products
             </Link>
-          ))}
+            {groups.map((c) => (
+              <Link key={c.id} to={`/?category=${c.slug}`} className={link(current === c.slug)} aria-current={current === c.slug ? 'page' : undefined}>
+                {c.name}
+              </Link>
+            ))}
+          </div>
+          {edges.right && (
+            <button type="button" onClick={() => scrollBy(1)} aria-label="Scroll categories right" className={`${arrow} right-0`}>
+              <ChevronRight className="size-4" />
+            </button>
+          )}
         </div>
-        {edges.right && (
-          <button type="button" onClick={() => scrollBy(1)} aria-label="Scroll categories right" className={`${arrow} right-2`}>
-            <ChevronRight className="size-4" />
-          </button>
+        {showOffers && (
+          <Link
+            to="/?offers=1&sort=discount" // biggest discounts first
+            aria-current={onOffers ? 'page' : undefined}
+            className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${onOffers ? 'bg-white text-sale' : 'bg-sale text-white hover:bg-white hover:text-sale'}`}
+          >
+            Offers
+          </Link>
         )}
       </Container>
     </nav>
@@ -153,7 +183,7 @@ function MobileMenu({ onClose }) {
       }
     >
       <nav className="space-y-1 p-3">
-        <Link to="/" onClick={onClose} className={rowClass(onShop && !currentSlug && !params.get('q'))}>
+        <Link to="/" onClick={onClose} className={rowClass(onShop && !currentSlug && !params.get('q') && !params.get('offers'))}>
           Shop all products
         </Link>
         <p className="px-3 pt-3 pb-1 text-xs font-semibold tracking-wider text-ink-subtle uppercase">Categories</p>
@@ -212,13 +242,15 @@ export default function SiteHeader() {
     setMenuOpen(false)
   }
 
-  // On phones the header sticks at -68px (stripe + logo row), so those scroll away and search + categories stay pinned.
+  // The stripe and top bar (2.25rem) scroll away. On phones the logo row (4rem) does too, so
+  // only search and categories stay pinned. In rem, because very large screens scale up.
   return (
-    <header className="sticky -top-[68px] z-40 bg-surface shadow-[0_1px_0_var(--color-border)] md:top-0">
+    <header className="sticky -top-[6.25rem] z-40 bg-surface shadow-[0_1px_0_var(--color-border)] md:-top-9">
       <div className="brand-stripe h-1" aria-hidden="true" />
-      <Container className="flex h-16 items-center gap-4 md:h-[72px] md:gap-10 lg:h-20 lg:gap-14">
+      <TopBar />
+      <Container className="flex h-16 items-center gap-4 md:h-[72px] md:gap-6 lg:h-20 lg:gap-10">
         <HomeLink />
-        <HeaderSearch className="mx-auto hidden max-w-4xl flex-1 md:block" />
+        <HeaderSearch className="hidden flex-1 md:block" />
         <button
           type="button"
           onClick={() => setMenuOpen(true)}

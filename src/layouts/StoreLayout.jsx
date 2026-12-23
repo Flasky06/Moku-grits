@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import FeatureStrip from '@/components/layout/FeatureStrip'
 import SiteFooter from '@/components/layout/SiteFooter'
 import SiteHeader from '@/components/layout/SiteHeader'
+import WhatsAppFloat from '@/components/layout/WhatsAppFloat'
 
 export default function StoreLayout() {
   const { pathname } = useLocation()
@@ -20,6 +21,7 @@ export default function StoreLayout() {
       </main>
       <FeatureStrip />
       <SiteFooter />
+      <WhatsAppFloat />
     </div>
   )
 }

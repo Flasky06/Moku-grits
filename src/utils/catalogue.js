@@ -6,6 +6,9 @@ export const PAGE_SIZES = [12, 24, 48]
 export const discountPercent = (p) =>
   p.compare_at_price > p.price ? Math.round(((p.compare_at_price - p.price) / p.compare_at_price) * 100) : 0
 
+// On offer: the old price is higher than today's.
+export const isOnOffer = (p) => p.compare_at_price > p.price
+
 function inPriceRange(p, min, max) {
   return (min == null || p.price >= min) && (max == null || p.price <= max)
 }
@@ -14,11 +17,12 @@ function inPriceRange(p, min, max) {
 const brandKey = (name) => (name ?? '').trim().toLowerCase()
 
 // `categoryIds`: a group plus its subcategories (see withDescendants), or empty for all.
-export function filterCatalogue(products, { categoryIds = [], min, max, brands = [] }) {
+export function filterCatalogue(products, { categoryIds = [], min, max, brands = [], offers = false }) {
   const wanted = new Set(brands.map(brandKey))
   return products.filter(
     (p) =>
       (!categoryIds.length || categoryIds.includes(p.category_id)) &&
+      (!offers || isOnOffer(p)) &&
       inPriceRange(p, min, max) &&
       (!wanted.size || wanted.has(brandKey(p.brand))),
   )

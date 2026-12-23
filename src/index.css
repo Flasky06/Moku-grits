@@ -26,6 +26,7 @@
   --color-brand: #1f6b96; /* lighter take on the client navy #0c4765; white text 5.8:1 */
   --color-brand-hover: #18587c;
   --color-brand-soft: #e8f1f7;
+  --color-brand-deep: #0c4765; /* the client navy itself: the slim bar above the header */
   --color-gold: #e4b108;
   --color-gold-hover: #f0c020;
   --color-highlight: #e4b108; /* active menu underline, footer heading bars */

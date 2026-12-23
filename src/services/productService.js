@@ -133,6 +133,24 @@ function rankByName(products, term) {
 
 /* ---------- Storefront (active products only) ---------- */
 
+let offersCheck
+/**
+ * Whether anything in the shop is on offer, for the "Offers" link in the header.
+ * Reads only prices, once per visit, so it costs almost nothing.
+ */
+export function hasOffers() {
+  offersCheck ??= (async () => {
+    if (!supabase) return demoProducts().some((p) => isPublic(p) && discount(p) > 0)
+    const { data, error } = await supabase.from('products').select('price, compare_at_price').eq('status', 'active').not('compare_at_price', 'is', null)
+    if (error) throw error
+    return data.some((p) => Number(p.compare_at_price) > Number(p.price))
+  })().catch((error) => {
+    offersCheck = undefined // try again next time
+    throw error
+  })
+  return offersCheck
+}
+
 /**
  * @param {{ categoryIds?: string[], search?: string, featured?: boolean, sort?: string }} [filters]
  * `categoryIds` matches any of the given categories (a group plus its subcategories).

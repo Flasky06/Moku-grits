@@ -2,7 +2,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { getBrands } from '@/services/brandService'
 import { getCategories } from '@/services/categoryService'
 import { getColors } from '@/services/colorService'
-import { getAllProducts, getProductById, getProductBySlug, getProducts } from '@/services/productService'
+import { getAllProducts, getProductById, getProductBySlug, getProducts, hasOffers } from '@/services/productService'
 
 export function useCategories() {
   const { data, ...rest } = useAsync(getCategories, [])
@@ -26,6 +26,11 @@ export function useProducts({ categoryIds = [], search, sort, featured, enabled 
     [categoryIds.join(','), search, sort, featured, enabled],
   )
   return { products: data ?? [], ...rest }
+}
+
+export function useHasOffers() {
+  const { data } = useAsync(hasOffers, [])
+  return Boolean(data)
 }
 
 export function useProduct(slug) {

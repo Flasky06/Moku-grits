@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Search, X } from 'lucide-react'
 import ProductImage from '@/components/product/ProductImage'
-import { useCategories, useProducts } from '@/hooks/useCatalogue'
+import { useProducts } from '@/hooks/useCatalogue'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { buildCategoryTree, withDescendants } from '@/utils/categories'
 import { formatPrice } from '@/utils/format'
 
 const MAX_SUGGESTIONS = 6
 
-// Always-visible search with a category scope.
+// Always-visible search. It looks through the whole shop, so typing leaves the category or
+// offers being browsed.
 // On the shop page it filters results live; elsewhere it shows quick suggestions.
 export default function HeaderSearch({ className = '' }) {
   const navigate = useNavigate()
@@ -18,18 +18,12 @@ export default function HeaderSearch({ className = '' }) {
   const onShop = pathname === '/'
 
   const [query, setQuery] = useState(onShop ? (params.get('q') ?? '') : '')
-  const [categorySlug, setCategorySlug] = useState(onShop ? (params.get('category') ?? '') : '')
   const [open, setOpen] = useState(false)
   const boxRef = useRef(null)
 
-  const { categories } = useCategories()
-  const category = categories.find((c) => c.slug === categorySlug)
-  // Each group is a heading with "All <group>" (searches all its subcategories) and then
-  // its subcategories.
-  const tree = buildCategoryTree(categories)
   const term = useDebouncedValue(query.trim())
   const showSuggestions = open && !onShop && term.length >= 2
-  const { products } = useProducts({ search: term, categoryIds: withDescendants(categories, category?.id), enabled: showSuggestions })
+  const { products } = useProducts({ search: term, enabled: showSuggestions })
 
   // Keep the box in sync when the shop URL changes (category links, clearing filters…).
   // Done during render by remembering which URL the box last matched.
@@ -37,10 +31,7 @@ export default function HeaderSearch({ className = '' }) {
   const [syncedUrl, setSyncedUrl] = useState(urlKey)
   if (urlKey !== syncedUrl) {
     setSyncedUrl(urlKey)
-    if (onShop) {
-      setQuery(params.get('q') ?? '')
-      setCategorySlug(params.get('category') ?? '')
-    }
+    if (onShop) setQuery(params.get('q') ?? '')
   }
 
   useEffect(() => {
@@ -50,15 +41,18 @@ export default function HeaderSearch({ className = '' }) {
     return () => document.removeEventListener('pointerdown', onDown)
   }, [open])
 
-  function updateShop(next) {
+  function searchShop(value) {
     setParams(
       (prev) => {
         const p = new URLSearchParams(prev)
-        for (const [k, v] of Object.entries(next)) {
-          if (v) p.set(k, v)
-          else p.delete(k)
-        }
         p.delete('page')
+        if (value) {
+          p.set('q', value)
+          p.delete('category')
+          p.delete('offers')
+        } else {
+          p.delete('q')
+        }
         return p
       },
       { replace: true },
@@ -68,12 +62,7 @@ export default function HeaderSearch({ className = '' }) {
   function handleQueryChange(value) {
     setQuery(value)
     setOpen(true)
-    if (onShop) updateShop({ q: value })
-  }
-
-  function handleCategoryChange(slug) {
-    setCategorySlug(slug)
-    if (onShop) updateShop({ category: slug })
+    if (onShop) searchShop(value)
   }
 
   function handleSubmit(e) {
@@ -82,7 +71,6 @@ export default function HeaderSearch({ className = '' }) {
     if (onShop) return
     const p = new URLSearchParams()
     if (query.trim()) p.set('q', query.trim())
-    if (categorySlug) p.set('category', categorySlug)
     navigate({ pathname: '/', search: p.toString() })
   }
 
@@ -93,30 +81,6 @@ export default function HeaderSearch({ className = '' }) {
         onSubmit={handleSubmit}
         className="flex h-11 items-stretch overflow-hidden rounded-xl border border-border-strong bg-surface transition focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15"
       >
-        <label className="relative hidden shrink-0 border-r border-border bg-surface-muted sm:block">
-          <span className="sr-only">Search in category</span>
-          <select
-            value={categorySlug}
-            onChange={(e) => handleCategoryChange(e.target.value)}
-            className="h-full w-44 cursor-pointer truncate xl:w-56 appearance-none bg-transparent pr-7 pl-3.5 text-sm font-medium text-ink-muted focus:outline-none"
-          >
-            <option value="">All categories</option>
-            {tree.map((group) => (
-              <optgroup key={group.id} label={group.name}>
-                <option value={group.slug}>All {group.name}</option>
-                {group.children.map((c) => (
-                  <option key={c.id} value={c.slug}>
-                    {c.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <svg className="pointer-events-none absolute top-1/2 right-2.5 size-3 -translate-y-1/2 text-ink-subtle" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path d="M3 4.5 6 7.5l3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </label>
-
         <div className="relative flex min-w-0 flex-1 items-center">
           <Search className="pointer-events-none absolute left-3.5 size-4 text-ink-subtle sm:hidden" aria-hidden="true" />
           <input
