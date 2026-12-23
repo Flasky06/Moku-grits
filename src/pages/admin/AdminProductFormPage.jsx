@@ -335,7 +335,7 @@ export default function AdminProductFormRoute() {
 
 function ProductForm({ product }) {
   const navigate = useNavigate()
-  // Back to the same tab and page of the list the owner came from.
+  // Back to the same view and page of the list the owner came from.
   const { state } = useLocation()
   const listUrl = `/admin/products${state?.list ? `?${state.list}` : ''}`
   const { categories } = useCategories()

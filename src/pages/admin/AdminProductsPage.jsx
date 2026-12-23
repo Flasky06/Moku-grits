@@ -69,7 +69,7 @@ export default function AdminProductsPage() {
   // Filtering by a group includes its subcategories.
   const categoryIds = withDescendants(categories, categoryId)
   const stats = summarizeInventory(products)
-  const tabs = [
+  const views = [
     { id: 'all', label: 'All', count: stats.total },
     { id: 'active', label: 'Active', count: stats.active },
     { id: 'draft', label: 'Drafts', count: stats.drafts },
@@ -86,7 +86,7 @@ export default function AdminProductsPage() {
   )
 
   const pages = useTablePagesInUrl(visible)
-  // Handed to the edit page, so it comes back to the same tab and page.
+  // Handed to the edit page, so it comes back to the same view and page.
   const listState = { list: params.toString() }
 
   // Ticks only count for drafts in this list (all its pages), so a filtered-out one is never made active by accident.
@@ -165,43 +165,30 @@ export default function AdminProductsPage() {
         }
       />
 
-      {/* Tabs, search and category in one block above the list. */}
-      <div className="rounded-xl border border-border bg-surface shadow-card xl:flex">
-        <div role="group" aria-label="Show" className="flex overflow-x-auto border-b border-border px-1 scrollbar-none sm:px-2 xl:shrink-0 xl:border-b-0">
-          {tabs.map(({ id, label, count }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setParam('view', id)}
-              aria-pressed={view === id}
-              className={`relative flex flex-auto items-center justify-center gap-1 px-1 py-3 text-[13px] whitespace-nowrap transition sm:flex-none sm:gap-1.5 sm:px-4 sm:text-sm ${
-                view === id
-                  ? 'font-semibold text-brand after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-brand'
-                  : 'font-medium text-ink-muted hover:text-ink'
-              }`}
-            >
-              {label}
-              <span className={`rounded-full px-1.5 text-xs tabular-nums ${view === id ? 'bg-brand-soft' : 'bg-surface-raised'}`}>{count}</span>
-            </button>
+      {/* Search and filters on one line; on phones the two dropdowns sit under the search box. */}
+      <div className="grid gap-2 rounded-xl border border-border bg-surface p-2 shadow-card min-[22.5rem]:grid-cols-2 sm:flex">
+        <div className="col-span-full sm:flex-1">
+          <SearchInput
+            value={search}
+            onChange={(value) => {
+              setSearch(value)
+              if (pages.page > 1) pages.setPage(1)
+            }}
+            placeholder="Search products…"
+          />
+        </div>
+        <Select value={view} onChange={(e) => setParam('view', e.target.value)} className="h-11 max-sm:pr-1 max-sm:pl-3 sm:w-52 xl:h-9" aria-label="Filter by status">
+          {views.map(({ id, label, count }) => (
+            <option key={id} value={id}>
+              {label} ({count})
+            </option>
           ))}
-        </div>
-        <div className="flex flex-col gap-2 p-2 sm:flex-row xl:flex-1">
-          <div className="flex-1">
-            <SearchInput
-              value={search}
-              onChange={(value) => {
-                setSearch(value)
-                if (pages.page > 1) pages.setPage(1)
-              }}
-              placeholder="Search products…"
-            />
-          </div>
-          <Select value={categoryId} onChange={(e) => setParam('category', e.target.value)} className="h-11 sm:w-52 xl:h-9" aria-label="Filter by category">
-            <option value="">All categories</option>
-            <CategoryOptions categories={categories} filter />
-            <option value="none">Uncategorised</option>
-          </Select>
-        </div>
+        </Select>
+        <Select value={categoryId} onChange={(e) => setParam('category', e.target.value)} className="h-11 max-sm:pr-1 max-sm:pl-3 sm:w-52 xl:h-9" aria-label="Filter by category">
+          <option value="">All categories</option>
+          <CategoryOptions categories={categories} filter />
+          <option value="none">Uncategorised</option>
+        </Select>
       </div>
 
       {error && (
