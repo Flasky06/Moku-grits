@@ -2,6 +2,35 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // While an update goes live, a file can be missing for a few seconds. Load the page again
+      // (up to 4 times) instead of leaving it white.
+      ;(function () {
+        var waiting = false
+        function tryAgain() {
+          if (waiting) return
+          try {
+            var saved = JSON.parse(sessionStorage.getItem('load-retry') || '{}')
+            var count = Date.now() - (saved.at || 0) < 60000 ? saved.count : 0
+            if (count >= 4) return
+            sessionStorage.setItem('load-retry', JSON.stringify({ count: count + 1, at: Date.now() }))
+            waiting = true
+            setTimeout(function () { location.reload() }, [500, 3000, 8000, 15000][count])
+          } catch (e) {
+            // No storage to count with, so don't risk reloading forever.
+          }
+        }
+        window.addEventListener('vite:preloadError', tryAgain)
+        window.addEventListener(
+          'error',
+          function (e) {
+            var url = e.target && (e.target.tagName === 'SCRIPT' ? e.target.src : e.target.tagName === 'LINK' && e.target.href)
+            if (url && url.indexOf(location.origin + '/app/') === 0) tryAgain()
+          },
+          true,
+        )
+      })()
+    </script>
     <link rel="icon" type="image/png" href="/brand/logo-mark.png" />
     <link rel="apple-touch-icon" href="/brand/logo-mark.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />

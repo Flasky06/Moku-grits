@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import LoadError from '@/components/ui/LoadError'
 import { AuthProvider } from '@/context/AuthContext'
 import StoreLayout from '@/layouts/StoreLayout'
 import CataloguePage from '@/pages/store/CataloguePage'
@@ -27,42 +28,44 @@ const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage'))
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Suspense fallback={null}>
-          <Routes>
-            <Route element={<StoreLayout />}>
-              <Route index element={<CataloguePage />} />
-              <Route path="products/:slug" element={<ProductDetailPage />} />
-              <Route path="about" element={<AboutPage />} />
-              <Route path="contact" element={<ContactPage />} />
-              <Route path="how-to-order" element={<HowToOrderPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
+    <LoadError>
+      <BrowserRouter>
+        <AuthProvider>
+          <Suspense fallback={null}>
+            <Routes>
+              <Route element={<StoreLayout />}>
+                <Route index element={<CataloguePage />} />
+                <Route path="products/:slug" element={<ProductDetailPage />} />
+                <Route path="about" element={<AboutPage />} />
+                <Route path="contact" element={<ContactPage />} />
+                <Route path="how-to-order" element={<HowToOrderPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
 
-            <Route path="admin/login" element={<AdminLoginPage />} />
-            {/* Admin only: team. Staff can add categories, brands and colours; the pages hide rename and delete. */}
-            <Route path="admin" element={<RequireRole allow={['admin', 'staff']} />}>
-              <Route element={<AdminLayout />}>
-                <Route index element={<AdminDashboardPage />} />
-                <Route path="products" element={<AdminProductsPage />} />
-                <Route path="products/new" element={<AdminProductFormPage />} />
-                <Route path="products/arrange" element={<AdminArrangeProductsPage />} />
-                <Route path="products/import" element={<AdminImportPage />} />
-                <Route path="products/photos" element={<AdminPhotosPage />} />
-                <Route path="products/:id" element={<AdminProductFormPage />} />
-                <Route path="categories" element={<AdminCategoriesPage />} />
-                <Route path="brands" element={<AdminBrandsPage />} />
-                <Route path="colors" element={<AdminColorsPage />} />
-                <Route path="variations" element={<AdminVariationsPage />} />
-                <Route element={<RequireRole allow={['admin']} />}>
-                  <Route path="users" element={<AdminUsersPage />} />
+              <Route path="admin/login" element={<AdminLoginPage />} />
+              {/* Admin only: team. Staff can add categories, brands and colours; the pages hide rename and delete. */}
+              <Route path="admin" element={<RequireRole allow={['admin', 'staff']} />}>
+                <Route element={<AdminLayout />}>
+                  <Route index element={<AdminDashboardPage />} />
+                  <Route path="products" element={<AdminProductsPage />} />
+                  <Route path="products/new" element={<AdminProductFormPage />} />
+                  <Route path="products/arrange" element={<AdminArrangeProductsPage />} />
+                  <Route path="products/import" element={<AdminImportPage />} />
+                  <Route path="products/photos" element={<AdminPhotosPage />} />
+                  <Route path="products/:id" element={<AdminProductFormPage />} />
+                  <Route path="categories" element={<AdminCategoriesPage />} />
+                  <Route path="brands" element={<AdminBrandsPage />} />
+                  <Route path="colors" element={<AdminColorsPage />} />
+                  <Route path="variations" element={<AdminVariationsPage />} />
+                  <Route element={<RequireRole allow={['admin']} />}>
+                    <Route path="users" element={<AdminUsersPage />} />
+                  </Route>
                 </Route>
               </Route>
-            </Route>
-          </Routes>
-        </Suspense>
-      </AuthProvider>
-    </BrowserRouter>
+            </Routes>
+          </Suspense>
+        </AuthProvider>
+      </BrowserRouter>
+    </LoadError>
   )
 }
