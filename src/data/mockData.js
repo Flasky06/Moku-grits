@@ -110,7 +110,7 @@ const rows = [
     '6.8" Dynamic AMOLED display, 200MP camera with 100x Space Zoom, built-in S Pen and a 5000mAh battery.'],
   ['Samsung', 'Samsung Galaxy A15 128GB', 'Smartphones', 18500, true, false, photo.phoneOnWood,
     '6.5" Super AMOLED display, 50MP triple camera and a 5000mAh battery with 25W charging.'],
-  ['Apple', 'Apple iPhone 15 Pro Max 256GB', 'Smartphones', 185000, true, true, photo.iphoneBack,
+  ['Apple', 'Apple iPhone 15 Pro Max', 'Smartphones', 185000, true, true, photo.iphoneBack,
     'Titanium design, A17 Pro chip, 48MP main camera with 5x telephoto and USB-C.'],
   ['Apple', 'Apple iPhone 13 Pro 128GB', 'Smartphones', 98000, true, false, photo.iphone13Pro,
     '6.1" Super Retina XDR display with ProMotion, triple 12MP camera system and A15 Bionic chip.'],
@@ -146,7 +146,7 @@ const rows = [
     'Compact 20W charger with PowerIQ 3.0 for fast charging in a pocket-size body.'],
   ['Aldeepo', 'Aldeepo USB-C Fast Charging Cable 1m', 'Charging Cables', 600, true, false, photo.usbCharger,
     'Braided USB-C cable supporting fast charging and data transfer.'],
-  ['Xiaomi', 'Xiaomi 20000mAh Power Bank', 'Power Banks', 3200, true, false, photo.powerBank,
+  ['Xiaomi', 'Xiaomi Fast Charge Power Bank', 'Power Banks', 2200, true, false, photo.powerBank,
     '18W fast charging, dual USB-A outputs and USB-C input. Charges a phone 4–5 times.'],
   ['Amaya', 'Amaya 10000mAh Slim Power Bank', 'Power Banks', 1800, true, false, photo.powerBank,
     'Slim, pocket-friendly power bank with dual outputs and LED charge indicator.'],
@@ -251,12 +251,12 @@ const details = {
       ['Weight', '1.24 kg'],
     ],
   },
-  'Apple iPhone 15 Pro Max 256GB': {
+  'Apple iPhone 15 Pro Max': {
     colors: ['Natural Titanium', 'Blue Titanium', 'White Titanium', 'Black Titanium'],
     specs: [
       ['Display', '6.7" Super Retina XDR, 120Hz'],
       ['Chip', 'A17 Pro'],
-      ['Storage', '256GB'],
+      ['Storage', '256GB, 512GB or 1TB'],
       ['Camera', '48MP main, 12MP ultra wide, 12MP 5× telephoto'],
       ['Connector', 'USB-C (USB 3)'],
     ],
@@ -298,6 +298,13 @@ export const mockColors = [...new Set([...starterColors, ...Object.values(detail
 
 export const mockVariations = ['Capacity', 'Length', 'Power', 'Size', 'Storage'].map((name) => ({ id: `variation-${slugify(name)}`, name, slug: slugify(name) }))
 
+// Two products sold in several sizes, for trying variations: [name, price, was price, in stock].
+// The first is the cheapest, so its price matches the product's own price above.
+const sizes = {
+  'Apple iPhone 15 Pro Max': ['storage', [['256GB', 185000, null, true], ['512GB', 215000, 229000, true], ['1TB', 245000, null, false]]],
+  'Xiaomi Fast Charge Power Bank': ['capacity', [['10000mAh', 2200, null, true], ['20000mAh', 3200, 3800, true]]],
+}
+
 export const mockProducts = rows.map(([brand, name, subcategory, price, inStock, is_featured, imageId, description], i) => ({
   id: `prod-${i + 1}`,
   brand_id: brandId(brand),
@@ -306,6 +313,8 @@ export const mockProducts = rows.map(([brand, name, subcategory, price, inStock,
   description: details[name]?.description ?? description,
   price,
   compare_at_price: wasPrice[name] ?? null,
+  variation_id: sizes[name] ? `variation-${sizes[name][0]}` : null,
+  options: (sizes[name]?.[1] ?? []).map(([option, optionPrice, was, is_available]) => ({ name: option, price: optionPrice, compare_at_price: was, is_available })),
   category_id: cat(subcategory),
   image_url: img(imageId),
   image_path: null,

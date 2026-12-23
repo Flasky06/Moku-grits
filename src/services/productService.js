@@ -158,32 +158,42 @@ export async function getProducts(filters = {}) {
   const term = filters.search?.trim() ?? ''
   const sort = withStockFirst(sorters[filters.sort] ?? sorters.featured)
 
-  if (!supabase) {
-    const list = demoProducts().filter(
-      (p) =>
-        isPublic(p) &&
-        (!filters.categoryIds?.length || filters.categoryIds.includes(p.category_id)) &&
-        (!filters.featured || p.is_featured) &&
-        (!term || matches(p, term)),
-    )
-    return rankByName(list.sort(sort), term)
-  }
+  const wanted = (p) =>
+    (!filters.categoryIds?.length || filters.categoryIds.includes(p.category_id)) &&
+    (!filters.featured || p.is_featured) &&
+    (!term || matches(p, term))
+
+  if (!supabase) return rankByName(demoProducts().filter((p) => isPublic(p) && wanted(p)).sort(sort), term)
+
+  // Searching looks through the whole shop here, so demo and live find the same products.
+  if (term) return rankByName((await productsToSearch()).filter(wanted).sort(sort), term)
 
   let query = supabase.from(TABLE).select(SELECT).eq('status', 'active')
   if (filters.categoryIds?.length) query = query.in('category_id', filters.categoryIds)
   if (filters.featured) query = query.eq('is_featured', true)
-  if (term) {
-    const pattern = `%${term.replace(/[%_,()]/g, '')}%`
-    // Brand names live in their own table: find matching brands first.
-    const { data: brandHits, error: brandError } = await supabase.from('brands').select('id').ilike('name', pattern)
-    if (brandError) throw brandError
-    const byBrand = brandHits.length ? `,brand_id.in.(${brandHits.map((b) => b.id).join(',')})` : ''
-    query = query.or(`name.ilike.${pattern},description.ilike.${pattern}${byBrand}`)
-  }
-
   const { data, error } = await query
   if (error) throw error
-  return rankByName(data.map(normalize).sort(sort), term)
+  return data.map(normalize).sort(sort)
+}
+
+// Every active product, kept for a minute so typing a search doesn't download them again.
+const SEARCH_LIST_AGE = 60_000
+let searchList = null // { at, products: Promise }
+function productsToSearch() {
+  if (searchList && Date.now() - searchList.at < SEARCH_LIST_AGE) return searchList.products
+  const products = supabase
+    .from(TABLE)
+    .select(SELECT)
+    .eq('status', 'active')
+    .then(({ data, error }) => {
+      if (error) {
+        searchList = null // let the next search retry
+        throw error
+      }
+      return data.map(normalize)
+    })
+  searchList = { at: Date.now(), products }
+  return products
 }
 
 export async function getProductBySlug(slug) {

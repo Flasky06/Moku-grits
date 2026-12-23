@@ -23,8 +23,11 @@ function load() {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY))
     if (Array.isArray(stored?.products) && Array.isArray(stored?.categories) && Array.isArray(stored?.brands) && Array.isArray(stored?.colors) && Array.isArray(stored?.team)) {
-      // Demo data saved before variations existed gets the starter list.
-      return { ...stored, variations: stored.variations ?? structuredClone(mockVariations) }
+      // Demo data saved before variations existed gets the starter names and the sample
+      // products that have options; everything else added or changed in the demo stays.
+      const samples = Object.fromEntries(mockProducts.filter((p) => p.options.length).map((p) => [p.id, p]))
+      const products = stored.products.map((p) => (p.options || !samples[p.id] ? p : { ...p, ...structuredClone(samples[p.id]) }))
+      return { ...stored, products, variations: stored.variations ?? structuredClone(mockVariations) }
     }
   } catch {
     // Fall through to seed data.

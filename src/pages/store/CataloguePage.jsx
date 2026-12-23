@@ -133,7 +133,9 @@ export default function CataloguePage() {
       <h1 className="sr-only">{title}</h1>
 
       <div className="grid gap-8 lg:grid-cols-[250px_1fr]">
-        <aside className="hidden lg:block">
+        {/* Stays in view beside the products, below the sticky header. A list taller than the
+            screen scrolls on its own; the side padding keeps the price handles from being cut. */}
+        <aside className="sticky top-34 -mx-3 hidden max-h-[calc(100vh-8.5rem)] self-start overflow-y-auto px-3 pb-4 [scrollbar-width:thin] lg:block">
           {filters(group && <SubcategoryList group={group} subcategories={childrenOf(categories, group.id)} activeSlug={categorySlug} counts={productCounts} />)}
         </aside>
 
