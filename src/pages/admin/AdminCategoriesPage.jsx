@@ -37,6 +37,12 @@ function CategoryRow({ category, count, depth, groups, canMove, canManage, onSav
   const [name, setName] = useState(category.name)
   const [parentId, setParentId] = useState(category.parent_id ?? '')
 
+  // The saved name can differ from what was typed (see utils/names).
+  function startEditing() {
+    setName(category.name)
+    setEditing(true)
+  }
+
   async function handleSave(e) {
     e.preventDefault()
     if (!name.trim()) return
@@ -79,7 +85,7 @@ function CategoryRow({ category, count, depth, groups, canMove, canManage, onSav
       </div>
       {canManage && (
         <>
-          <button type="button" onClick={() => setEditing(true)} className={iconButton} aria-label={`Edit ${category.name}`}>
+          <button type="button" onClick={startEditing} className={iconButton} aria-label={`Edit ${category.name}`}>
             <Pencil className="size-4" />
           </button>
           <button type="button" onClick={() => onDelete(category)} className={`${iconButton} hover:text-danger`} aria-label={`Delete ${category.name}`}>

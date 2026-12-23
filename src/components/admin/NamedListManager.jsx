@@ -15,6 +15,12 @@ function Row({ item, count, noun, canManage, onRename, onDelete, busy }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(item.name)
 
+  // The saved name can differ from what was typed (see utils/names).
+  function startEditing() {
+    setName(item.name)
+    setEditing(true)
+  }
+
   async function handleSave(e) {
     e.preventDefault()
     if (!name.trim()) return
@@ -52,7 +58,7 @@ function Row({ item, count, noun, canManage, onRename, onDelete, busy }) {
       </div>
       {canManage && (
         <>
-          <button type="button" onClick={() => setEditing(true)} className={iconButton} aria-label={`Rename ${item.name}`}>
+          <button type="button" onClick={startEditing} className={iconButton} aria-label={`Rename ${item.name}`}>
             <Pencil className="size-4" />
           </button>
           <button type="button" onClick={() => onDelete(item)} className={`${iconButton} hover:text-danger`} aria-label={`Delete ${item.name}`}>

@@ -25,7 +25,7 @@ export default function SubcategoryNav({ group, subcategories, activeSlug, count
   )
 }
 
-// Computers: the same subcategories as a list at the top of the left side.
+// Computers: the same subcategories as a list on the left side, under the price.
 export function SubcategoryList({ group, subcategories, activeSlug, counts }) {
   const visible = subcategories.filter((c) => counts[c.id])
   if (!visible.length) return null
@@ -48,7 +48,7 @@ export function SubcategoryList({ group, subcategories, activeSlug, counts }) {
   }
 
   return (
-    <nav aria-label={`${group.name} subcategories`} className="mb-6 border-b border-border pb-6">
+    <nav aria-label={`${group.name} subcategories`}>
       <h2 className="mb-3 text-sm font-semibold">{group.name}</h2>
       <ul className="space-y-0.5">
         {row(group, 'All')}

@@ -142,8 +142,9 @@ export default function SiteFooter() {
         </div>
       </Container>
 
+      {/* Extra space on phones, so the WhatsApp button never covers this line. */}
       <div className="border-t border-white/15">
-        <Container className="py-5 text-center text-xs text-white/70">
+        <Container className="pt-5 pb-20 text-center text-xs text-white/70 sm:pb-5">
           © {YEAR} {storeInfo.name}. All rights reserved.
         </Container>
       </div>

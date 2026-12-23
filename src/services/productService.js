@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase'
 import { mockStore } from '@/data/mockStore'
 import { deleteProductImage } from '@/services/storageService'
 import { isInStock } from '@/utils/inventory'
+import { tidyName } from '@/utils/names'
 import { uniqueSlug } from '@/utils/slug'
 
 const TABLE = 'products'
@@ -113,7 +114,9 @@ async function saveColors(productId, colorIds) {
 }
 
 function pickEditable(input) {
-  return Object.fromEntries(EDITABLE_FIELDS.filter((k) => k in input).map((k) => [k, input[k]]))
+  const values = Object.fromEntries(EDITABLE_FIELDS.filter((k) => k in input).map((k) => [k, input[k]]))
+  if (values.name) values.name = tidyName(values.name)
+  return values
 }
 
 const isPublic = (p) => p.status === 'active'

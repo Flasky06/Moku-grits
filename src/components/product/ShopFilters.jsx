@@ -5,9 +5,9 @@ import PriceRangeSlider from '@/components/product/PriceRangeSlider'
 const BRANDS_VISIBLE = 8
 const BRAND_SEARCH_FROM = 10
 
-function Block({ title, action, className = '', children }) {
+function Block({ title, action, children }) {
   return (
-    <section className={`border-b border-border pb-6 last:border-0 ${className}`}>
+    <section>
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-semibold">{title}</h2>
         {action}
@@ -98,12 +98,22 @@ function BrandFilter({ brands, selected, onChange }) {
 // Left side on computers, drawer content on phones and tablets.
 // `types`: what products are, [{ slug, name }]; empty inside a category, which lists its
 // subcategories instead. `priceBounds` is the cheapest–dearest price the slider can narrow.
-// Brands show here on phones only; wider screens have them in a list above the products.
-export default function ShopFilters({ types, selectedTypes, onTypes, brands, selectedBrands, onBrands, min, max, priceBounds, onPrice }) {
+// `children` go under the price. Brands show here on phones only; wider screens have them in a list above the products.
+export default function ShopFilters({ types, selectedTypes, onTypes, brands, selectedBrands, onBrands, min, max, priceBounds, onPrice, children }) {
   const toggleType = (slug) => onTypes(selectedTypes.includes(slug) ? selectedTypes.filter((s) => s !== slug) : [...selectedTypes, slug])
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-6">
+      <Block title="Filter by price">
+        <PriceRangeSlider
+          bounds={priceBounds}
+          value={{ min, max }}
+          onCommit={onPrice}
+        />
+      </Block>
+
+      {children}
+
       {types.length > 0 && (
         <Block title="Product type" action={selectedTypes.length > 0 && <ClearButton onClick={() => onTypes([])} />}>
           <ul className="space-y-0.5">
@@ -113,14 +123,6 @@ export default function ShopFilters({ types, selectedTypes, onTypes, brands, sel
           </ul>
         </Block>
       )}
-
-      <Block title="Filter by price" className="sm:border-0">
-        <PriceRangeSlider
-          bounds={priceBounds}
-          value={{ min, max }}
-          onCommit={onPrice}
-        />
-      </Block>
 
       <div className="sm:hidden">
         <Block title="Brands" action={selectedBrands.length > 0 && <ClearButton onClick={() => onBrands([])} />}>

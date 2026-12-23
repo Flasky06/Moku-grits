@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { mockStore } from '@/data/mockStore'
 import { byPosition, childrenOf } from '@/utils/categories'
+import { tidyName } from '@/utils/names'
 import { uniqueSlug } from '@/utils/slug'
 
 const TABLE = 'categories'
@@ -69,7 +70,7 @@ async function nextPosition(parentId) {
 /** @param {{ name: string, parent_id?: string|null }} input */
 export async function createCategory({ name, parent_id = null }) {
   const values = {
-    name: name.trim(),
+    name: tidyName(name),
     slug: uniqueSlug(name, await takenSlugs()),
     parent_id: parent_id || null,
     position: await nextPosition(parent_id),
@@ -126,11 +127,10 @@ export async function createCategories(rows) {
   }
 
   const groupId = new Map(all.filter((c) => !c.parent_id).map((g) => [key(g.name), g.id]))
-  const tidy = (s) => s.trim().replace(/\s+/g, ' ')
 
   // 1. New main groups.
   const groupRows = rows.filter((r) => !key(r.group ?? '') && !groupId.has(key(r.name)))
-  const addedGroups = await insert(groupRows.map((r) => ({ name: tidy(r.name), slug: slugFor(r.name), parent_id: null, position: positionIn(null) })))
+  const addedGroups = await insert(groupRows.map((r) => ({ name: tidyName(r.name), slug: slugFor(r.name), parent_id: null, position: positionIn(null) })))
   for (const g of addedGroups) groupId.set(key(g.name), g.id)
 
   // 2. Categories under groups.
@@ -145,7 +145,7 @@ export async function createCategories(rows) {
     addedChildren = await insert(
       childRows.map((r) => {
         const parent = groupId.get(key(r.group))
-        return { name: tidy(r.name), slug: slugFor(r.name), parent_id: parent, position: positionIn(parent) }
+        return { name: tidyName(r.name), slug: slugFor(r.name), parent_id: parent, position: positionIn(parent) }
       }),
     )
   } catch (error) {
@@ -165,7 +165,7 @@ export async function updateCategory(id, { name, parent_id = null }) {
   }
   if (parent_id === id) throw new Error('A category can’t be its own group.')
 
-  const values = { name: name.trim(), slug: uniqueSlug(name, await takenSlugs(id)), parent_id: parent_id || null }
+  const values = { name: tidyName(name), slug: uniqueSlug(name, await takenSlugs(id)), parent_id: parent_id || null }
 
   if (!supabase) {
     mockStore.setCategories(mockStore.categories.map((c) => (c.id === id ? { ...c, ...values } : c)))

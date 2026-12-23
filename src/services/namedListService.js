@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { mockStore } from '@/data/mockStore'
+import { tidyName } from '@/utils/names'
 import { uniqueSlug } from '@/utils/slug'
 
 // Brands and colours are both simple A–Z name lists managed in the admin. This builds
@@ -33,7 +34,7 @@ export function namedListService({ table, setter, inUse = () => null, onDelete =
     const all = (await getAll()).filter((x) => x.id !== exceptId)
     const key = name.trim().toLowerCase()
     if (all.some((x) => x.name.trim().toLowerCase() === key)) throw new Error(`“${name.trim()}” already exists.`)
-    return { name: name.trim(), slug: uniqueSlug(name, all.map((x) => x.slug)) }
+    return { name: tidyName(name), slug: uniqueSlug(name, all.map((x) => x.slug)) }
   }
 
   async function create(name) {
@@ -58,7 +59,7 @@ export function namedListService({ table, setter, inUse = () => null, onDelete =
     const slugs = all.map((x) => x.slug)
     const values = []
     for (const raw of names) {
-      const name = raw.trim().replace(/\s+/g, ' ')
+      const name = tidyName(raw)
       const key = name.toLowerCase()
       if (!name || taken.has(key)) continue
       taken.add(key)

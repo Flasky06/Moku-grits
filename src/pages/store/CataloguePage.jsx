@@ -95,7 +95,7 @@ export default function CataloguePage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const filters = (
+  const filters = (underPrice) => (
     <ShopFilters
       types={types}
       selectedTypes={selectedTypes.map((t) => t.slug)}
@@ -107,7 +107,9 @@ export default function CataloguePage() {
       max={max}
       priceBounds={bounds}
       onPrice={(lo, hi) => update({ min: lo, max: hi })}
-    />
+    >
+      {underPrice}
+    </ShopFilters>
   )
 
   const title = category?.name ?? (query ? `Results for “${query}”` : 'Shop')
@@ -132,8 +134,7 @@ export default function CataloguePage() {
 
       <div className="grid gap-8 lg:grid-cols-[250px_1fr]">
         <aside className="hidden lg:block">
-          {group && <SubcategoryList group={group} subcategories={childrenOf(categories, group.id)} activeSlug={categorySlug} counts={productCounts} />}
-          {filters}
+          {filters(group && <SubcategoryList group={group} subcategories={childrenOf(categories, group.id)} activeSlug={categorySlug} counts={productCounts} />)}
         </aside>
 
         <div className="min-w-0">
@@ -175,7 +176,10 @@ export default function CataloguePage() {
                     className={`${selectClass} max-w-44`}
                     aria-label="Filter by brand"
                   >
-                    <option value="">All brands</option>
+                    {/* The box already says "All brands", so the list offers it only once a brand is picked. */}
+                    <option value="" hidden={!brandChoice}>
+                      All brands
+                    </option>
                     {/* Several brands (ticked on a phone or from a shared link), or one with no matches now. */}
                     {brandChoice && !brands.some((b) => b.name === brandChoice) && (
                       <option value={brandChoice}>{selectedBrands.length > 1 ? `${selectedBrands.length} brands` : brandChoice}</option>
@@ -255,7 +259,7 @@ export default function CataloguePage() {
             </button>
           }
         >
-          <div className="p-5">{filters}</div>
+          <div className="p-5">{filters()}</div>
         </Drawer>
       )}
     </Container>
