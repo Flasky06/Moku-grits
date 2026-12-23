@@ -238,7 +238,7 @@ export default function AdminProductsPage() {
 
       <div className="mt-3">
         {loading && !products.length ? (
-          <TableSkeleton columns={7} />
+          <TableSkeleton columns={6} />
         ) : visible.length === 0 ? (
           <EmptyState
             icon={Package}
@@ -256,12 +256,11 @@ export default function AdminProductsPage() {
                     {picking ? <span className="sr-only">Select</span> : '#'}
                   </th>
                   <th>Product</th>
-                  <th className="w-33 2xl:w-48">Category</th>
-                  <th className="w-33 2xl:w-48">Subcategory</th>
+                  <th className="w-40 2xl:w-52">Subcategory</th>
                   <th className="w-21">Status</th>
                   <th className="w-22 2xl:w-37">In stock</th>
                   <th className="w-38">Price</th>
-                  <th className="w-24 text-right">Actions</th>
+                  <th className="w-30 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -276,11 +275,8 @@ export default function AdminProductsPage() {
                         <span className="line-clamp-2 leading-tight wrap-break-word">{p.name}</span>
                       </Link>
                     </td>
-                    <td className="text-[13px] leading-tight wrap-break-word text-ink-muted">
-                      {placeOf[p.category_id]?.main ?? <span className="text-danger">None</span>}
-                    </td>
-                    <td className="text-[13px] leading-tight wrap-break-word text-ink-muted">
-                      {placeOf[p.category_id]?.sub || <span className="text-ink-subtle">—</span>}
+                    <td className="text-[13px] leading-tight wrap-break-word text-ink-muted" title={placeOf[p.category_id]?.main}>
+                      {placeOf[p.category_id] ? placeOf[p.category_id].sub || '—' : <span className="text-danger">None</span>}
                     </td>
                     <td>
                       <StatusBadge status={p.status} />
@@ -292,7 +288,7 @@ export default function AdminProductsPage() {
                       <PriceEdit key={p.id} product={p} onSaved={reload} />
                     </td>
                     <td className="px-1">
-                      <RowActions name={p.name} editTo={`/admin/products/${p.id}`} editState={listState} onDelete={isAdmin ? () => setPendingDelete(p) : undefined} busy={busyId === p.id} />
+                      <RowActions name={p.name} viewTo={p.status === 'active' ? `/products/${p.slug}` : undefined} editTo={`/admin/products/${p.id}`} editState={listState} onDelete={isAdmin ? () => setPendingDelete(p) : undefined} busy={busyId === p.id} />
                     </td>
                   </tr>
                 ))}
@@ -315,14 +311,14 @@ export default function AdminProductsPage() {
                       </Link>
                       <p className="mt-0.5 text-xs text-ink-subtle">
                         {placeOf[p.category_id] ? (
-                          [placeOf[p.category_id].main, placeOf[p.category_id].sub].filter(Boolean).join(' › ')
+                          placeOf[p.category_id].sub || placeOf[p.category_id].main
                         ) : (
                           <span className="text-danger">No category</span>
                         )}
                       </p>
                       <div className="flex items-center justify-between gap-2">
                         <StatusBadge status={p.status} />
-                        <RowActions name={p.name} editTo={`/admin/products/${p.id}`} editState={listState} onDelete={isAdmin ? () => setPendingDelete(p) : undefined} busy={busyId === p.id} />
+                        <RowActions name={p.name} viewTo={p.status === 'active' ? `/products/${p.slug}` : undefined} editTo={`/admin/products/${p.id}`} editState={listState} onDelete={isAdmin ? () => setPendingDelete(p) : undefined} busy={busyId === p.id} />
                       </div>
                     </div>
                   </div>
