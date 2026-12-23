@@ -16,7 +16,7 @@ export function PriceEdit({ product, onSaved }) {
   const count = optionsOf(product).length
   if (!count) return <SinglePrice product={product} onSaved={onSaved} />
   return (
-    <Link to={`/admin/products/${product.id}`} className="block w-40 py-1.5 text-sm font-semibold tabular-nums hover:text-brand xl:w-36">
+    <Link to={`/admin/products/${product.id}`} className="block w-40 py-1.5 text-sm font-semibold tabular-nums hover:text-brand xl:w-32 xl:py-0 xl:leading-tight">
       {priceText(product)}
       <span className="block text-xs font-normal text-ink-subtle">{count} options · Edit</span>
     </Link>
@@ -53,7 +53,7 @@ function SinglePrice({ product, onSaved }) {
 
   return (
     // Wide enough for a 7-digit price at the 16px text touch screens use (index.css).
-    <div className="w-40 xl:w-36">
+    <div className="w-40 xl:w-32">
       <div className="relative">
         <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[11px] font-semibold text-ink-subtle">KES</span>
         <input
@@ -130,7 +130,7 @@ export function StockSwitch({ product, onSaved }) {
         <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${on ? 'bg-brand' : 'bg-border-strong'}`}>
           <span className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition ${on ? 'translate-x-4' : ''}`} />
         </span>
-        <span className={on ? 'text-brand' : 'text-danger'}>{on ? 'In stock' : 'Out of stock'}</span>
+        <span className={`xl:max-2xl:sr-only ${on ? 'text-brand' : 'text-danger'}`}>{on ? 'In stock' : 'Out of stock'}</span>
       </button>
       {error && <p className="mt-1 text-xs text-danger">{error}</p>}
     </div>

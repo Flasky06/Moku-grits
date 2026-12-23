@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, CircleCheck, ImagePlus, LoaderCircle } from 'lucide-react'
+import { CircleCheck, ImagePlus, LoaderCircle } from 'lucide-react'
 import { StatusBadge } from '@/components/admin/Badges'
 import Button from '@/components/admin/Button'
 import PageHeader from '@/components/admin/PageHeader'
@@ -131,8 +131,8 @@ export default function AdminPhotosPage() {
             : 'Products without a main photo'
         }
         actions={
-          <Button to="/admin/products" variant="secondary" icon={ArrowLeft}>
-            Products
+          <Button to="/admin/products" variant="secondary">
+            Back to products
           </Button>
         }
       />
@@ -168,7 +168,7 @@ export default function AdminPhotosPage() {
           <p className="text-sm text-ink-muted">
             {finished.length} {finished.length === 1 ? 'draft has' : 'drafts have'} a photo now.
           </p>
-          <Button icon={CircleCheck} onClick={handleActivate} loading={busy}>
+          <Button onClick={handleActivate} loading={busy}>
             Make {finished.length} active
           </Button>
         </div>

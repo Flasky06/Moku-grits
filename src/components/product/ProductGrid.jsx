@@ -1,10 +1,13 @@
 import ProductCard from '@/components/product/ProductCard'
 
 const columns = {
-  // Used for short rows (e.g. 5 related products on the product page).
-  default: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5',
-  // Shop grid: column counts divide the page sizes (12/24/48) so rows end evenly.
-  sidebar: 'grid-cols-2 sm:grid-cols-3 min-[75rem]:grid-cols-4 2xl:grid-cols-6',
+  // One short row (5 related products on the product page). Products that would start an
+  // uneven second row are left out: 4 on phones, 3 on tablets, 4 on small laptops, then 5.
+  default:
+    'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 max-sm:[&>:nth-child(n+5)]:hidden sm:max-lg:[&>:nth-child(n+4)]:hidden lg:max-xl:[&>:nth-child(n+5)]:hidden',
+  // Shop grid: column counts divide the page size (12) so rows end evenly. Six only fit
+  // comfortably on monitors; laptops keep four larger cards.
+  sidebar: 'grid-cols-2 sm:grid-cols-3 min-[75rem]:grid-cols-4 min-[112.5rem]:grid-cols-6',
 }
 
 const gridClass = (layout) => `grid gap-3 sm:gap-4 ${columns[layout]}`

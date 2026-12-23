@@ -132,8 +132,8 @@ function ProductDetailPage({ slug }) {
           </span>
         </nav>
 
-        <div className="mt-5 grid gap-8 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-14">
-          <div className="relative mx-auto w-full max-w-sm min-w-0 self-start md:sticky md:top-44 md:max-w-none">
+        <div className="mt-5 grid gap-8 md:grid-cols-[18.75rem_minmax(0,1fr)] lg:grid-cols-[25rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[30rem_minmax(0,1fr)] xl:gap-16 2xl:grid-cols-[36rem_minmax(0,1fr)] 2xl:gap-20">
+          <div className="relative mx-auto w-full max-w-sm min-w-0 self-start md:sticky md:top-34 md:max-w-none">
             {/* Keyed by colour so a new colour starts on its first photo. */}
             <Gallery key={chosenColor} photos={photos} name={product.name} />
             {discount > 0 && (
@@ -148,7 +148,7 @@ function ProductDetailPage({ slug }) {
                 {[product.brand, category?.name].filter(Boolean).join(' · ')}
               </p>
             )}
-            <h1 className="mt-1.5 text-2xl leading-tight font-bold tracking-tight sm:text-3xl">{product.name}</h1>
+            <h1 className="mt-1.5 text-2xl leading-tight font-bold tracking-tight sm:text-3xl 2xl:text-4xl">{product.name}</h1>
 
             <div className="mt-4">
               <PriceTag product={product} size="lg" />
@@ -175,7 +175,7 @@ function ProductDetailPage({ slug }) {
             )}
             <ProductVideo url={product.video_url} title={product.name} className="mt-4" />
 
-            <div className="mt-7 max-w-lg space-y-4 rounded-2xl border border-border bg-white p-4 sm:p-5">
+            <div className="mt-7 max-w-lg space-y-4 xl:max-w-xl 2xl:max-w-2xl rounded-2xl border border-border bg-white p-4 sm:p-5">
               {option && (
                 <fieldset>
                   <legend className="text-sm font-medium">

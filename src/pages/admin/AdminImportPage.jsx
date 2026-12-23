@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, CircleAlert, CircleCheck, Download, FileSpreadsheet, ImagePlus, Pencil, RotateCcw, Trash2, Upload } from 'lucide-react'
+import { CircleAlert, CircleCheck, FileSpreadsheet, Pencil, Trash2, Upload } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
 import ImportRowEditor from '@/components/admin/ImportRowEditor'
@@ -167,8 +167,8 @@ export default function AdminImportPage() {
         title="Import from Excel"
         description="Add many products at once. They are saved as drafts, so customers don’t see them until you make them active."
         actions={
-          <Button to="/admin/products" variant="secondary" icon={ArrowLeft}>
-            Products
+          <Button to="/admin/products" variant="secondary">
+            Back to products
           </Button>
         }
       />
@@ -204,15 +204,15 @@ export default function AdminImportPage() {
           )}
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             {!result.undone && (
-              <Button to="/admin/products/photos" icon={ImagePlus}>
+              <Button to="/admin/products/photos">
                 Add photos
               </Button>
             )}
-            <Button variant="secondary" icon={FileSpreadsheet} onClick={startOver}>
+            <Button variant="secondary" onClick={startOver}>
               Import another file
             </Button>
             {isAdmin && !result.undone && (
-              <Button variant="ghost" icon={RotateCcw} onClick={() => setConfirmUndo(true)}>
+              <Button variant="ghost" onClick={() => setConfirmUndo(true)}>
                 Undo import
               </Button>
             )}
@@ -253,7 +253,7 @@ export default function AdminImportPage() {
               later.
             </p>
             <p className="mt-2">Brands, categories and colours must already be in the shop. If one is missing, add it first, then download a new template.</p>
-            <Button variant="secondary" icon={Download} onClick={downloadTemplate} className="mt-4">
+            <Button variant="secondary" onClick={downloadTemplate} className="mt-4">
               Download template
             </Button>
           </Step>
@@ -354,7 +354,7 @@ export default function AdminImportPage() {
           {problems > 0 && <CircleAlert className="size-4 shrink-0 text-danger" aria-hidden="true" />}
           {problems > 0 ? `${plural(problems, 'row')} still to fix. Only ready rows are imported.` : 'Saved as drafts at the end of the shop.'}
         </p>
-        <Button icon={Upload} onClick={handleImport} loading={busy} disabled={!ready}>
+        <Button onClick={handleImport} loading={busy} disabled={!ready}>
           Import {plural(ready)}
         </Button>
       </div>

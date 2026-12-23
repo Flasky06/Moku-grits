@@ -1,10 +1,10 @@
-import { useState } from 'react'
-import { Check, Copy, KeyRound, RefreshCw, Trash2, UserCheck, UserPlus, UserX, X } from 'lucide-react'
+import { Fragment, useState } from 'react'
+import { RefreshCw, X } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
 import { Field, Select, TextInput } from '@/components/admin/FormControls'
 import PageHeader from '@/components/admin/PageHeader'
-import Spinner from '@/components/admin/Spinner'
+import TableSkeleton from '@/components/admin/TableSkeleton'
 import { isSupabaseConfigured } from '@/config/env'
 import { useAuth } from '@/context/AuthContext'
 import { useAsync } from '@/hooks/useAsync'
@@ -75,7 +75,7 @@ function Credentials({ details, onClose }) {
           <X className="size-4" />
         </button>
       </div>
-      <Button variant="secondary" size="sm" icon={copied ? Check : Copy} onClick={copy} className="mt-3">
+      <Button variant="secondary" size="sm" onClick={copy} className="mt-3">
         {copied ? 'Copied' : 'Copy login details'}
       </Button>
     </div>
@@ -133,9 +133,9 @@ export default function AdminUsersPage() {
 
   return (
     <>
-      <PageHeader title="Team" description="Create accounts and set passwords. Admins manage everything; staff add and edit products, and add categories, brands and colours." />
+      <PageHeader title="Team" />
 
-      <form onSubmit={handleCreate} className="rounded-2xl border border-border bg-surface p-5 shadow-card">
+      <form onSubmit={handleCreate} className="rounded-xl border border-border bg-surface p-4 shadow-card">
         <h2 className="mb-4 text-sm font-semibold">Create an account</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Name" htmlFor="new-name">
@@ -160,7 +160,7 @@ export default function AdminUsersPage() {
           </Field>
         </div>
         <div className="mt-4 flex justify-end">
-          <Button type="submit" icon={UserPlus} loading={busy === 'create'}>
+          <Button type="submit" loading={busy === 'create'}>
             Create account
           </Button>
         </div>
@@ -178,80 +178,106 @@ export default function AdminUsersPage() {
       <section className="mt-6">
         <h2 className="mb-3 text-sm font-semibold">Accounts</h2>
         {team.loading && !members.length ? (
-          <div className="flex justify-center py-12">
-            <Spinner />
-          </div>
+          <TableSkeleton columns={4} rows={3} />
         ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-            {members.map((m) => {
-              const isSelf = m.id === user?.id
-              const isResetting = resetting?.id === m.id
-              return (
-                <li key={m.id} className="px-4 py-3 sm:px-5">
-                  <div className={`flex flex-wrap items-center gap-3 ${m.is_active ? '' : 'opacity-60'}`}>
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">
-                      {(m.full_name || m.username)[0].toUpperCase()}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">
-                        {m.full_name || m.username}
-                        {isSelf && <span className="ml-1.5 font-normal text-ink-subtle">(you)</span>}
-                      </p>
-                      <p className="truncate text-xs text-ink-subtle">
-                        @{m.username}
-                        {!m.is_active && ' · Switched off'}
-                      </p>
-                    </div>
-                    {/* You can't change your own role or switch yourself off, so there's always an admin. */}
-                    <div className="w-28 shrink-0">
-                      <RoleSelect
-                        value={m.role}
-                        disabled={isSelf || busy === `role:${m.id}`}
-                        onChange={(role) => run(`role:${m.id}`, () => updateMember(m.id, { role }))}
-                        className="h-9"
-                      />
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Button variant="ghost" size="sm" icon={KeyRound} onClick={() => setResetting(isResetting ? null : { id: m.id, password: generatePassword() })}>
-                        Password
-                      </Button>
-                      {!isSelf && (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            icon={m.is_active ? UserX : UserCheck}
-                            loading={busy === `active:${m.id}`}
-                            onClick={() => run(`active:${m.id}`, () => updateMember(m.id, { is_active: !m.is_active }))}
-                            title={m.is_active ? 'Stop this account signing in' : 'Allow this account to sign in'}
-                          >
-                            {m.is_active ? 'Turn off' : 'Turn on'}
-                          </Button>
-                          <Button variant="ghost" size="sm" icon={Trash2} onClick={() => setPendingDelete(m)} aria-label={`Delete ${m.username}`} className="hover:text-danger" />
-                        </>
-                      )}
-                    </div>
-                  </div>
+          // A table on computers; on smaller screens each row stacks, as it holds too much to fit across.
+          <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+            <table className="data-table block max-xl:[&_td]:border-0 max-xl:[&_td]:p-0 xl:table">
+              <thead className="hidden xl:table-header-group">
+                <tr>
+                  <th>Name</th>
+                  <th>Username</th>
+                  <th className="w-36">Role</th>
+                  <th className="w-24">Sign-in</th>
+                  <th className="w-72 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="block xl:table-row-group">
+                {members.map((m) => {
+                  const isSelf = m.id === user?.id
+                  const isResetting = resetting?.id === m.id
+                  const cell = m.is_active ? '' : 'opacity-60'
+                  return (
+                    <Fragment key={m.id}>
+                      <tr className="flex flex-wrap items-center gap-3 px-4 py-3 xl:table-row">
+                        <td className={`min-w-0 flex-1 ${cell}`}>
+                          <span className="flex items-center gap-3">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">
+                              {(m.full_name || m.username)[0].toUpperCase()}
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block truncate font-semibold">
+                                {m.full_name || m.username}
+                                {isSelf && <span className="ml-1.5 font-normal text-ink-subtle">(you)</span>}
+                              </span>
+                              <span className="block truncate text-xs text-ink-subtle xl:hidden">
+                                @{m.username}
+                                {!m.is_active && ' · Switched off'}
+                              </span>
+                            </span>
+                          </span>
+                        </td>
+                        <td className={`hidden truncate text-ink-muted xl:table-cell ${cell}`}>@{m.username}</td>
+                        {/* You can't change your own role or switch yourself off, so there's always an admin. */}
+                        <td className={`w-28 shrink-0 xl:w-auto ${cell}`}>
+                          <RoleSelect
+                            value={m.role}
+                            disabled={isSelf || busy === `role:${m.id}`}
+                            onChange={(role) => run(`role:${m.id}`, () => updateMember(m.id, { role }))}
+                            className="h-9"
+                          />
+                        </td>
+                        <td className={`hidden xl:table-cell ${m.is_active ? '' : 'text-ink-subtle'}`}>{m.is_active ? 'On' : 'Off'}</td>
+                        <td className="w-full sm:w-auto">
+                          <div className="flex items-center gap-1 xl:justify-end">
+                            <Button variant="ghost" size="sm" onClick={() => setResetting(isResetting ? null : { id: m.id, password: generatePassword() })}>
+                              Password
+                            </Button>
+                            {!isSelf && (
+                              <>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  loading={busy === `active:${m.id}`}
+                                  onClick={() => run(`active:${m.id}`, () => updateMember(m.id, { is_active: !m.is_active }))}
+                                  title={m.is_active ? 'Stop this account signing in' : 'Allow this account to sign in'}
+                                >
+                                  {m.is_active ? 'Turn off' : 'Turn on'}
+                                </Button>
+                                <Button variant="ghost" size="sm" onClick={() => setPendingDelete(m)} aria-label={`Delete ${m.username}`} className="hover:text-danger">
+                                  Delete
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
 
-                  {isResetting && (
-                    <form onSubmit={(e) => handleReset(e, m)} className="mt-3 flex flex-col gap-2 rounded-xl bg-surface-muted p-3 sm:flex-row sm:items-end">
-                      <Field label={`New password for @${m.username}`} htmlFor={`reset-${m.id}`} className="flex-1">
-                        <PasswordInput id={`reset-${m.id}`} autoFocus value={resetting.password} onChange={(password) => setResetting({ ...resetting, password })} />
-                      </Field>
-                      <div className="flex gap-2">
-                        <Button variant="secondary" onClick={() => setResetting(null)}>
-                          Cancel
-                        </Button>
-                        <Button type="submit" loading={busy === `reset:${m.id}`}>
-                          Save password
-                        </Button>
-                      </div>
-                    </form>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+                      {isResetting && (
+                        <tr className="block xl:table-row">
+                          <td colSpan={5} className="block xl:table-cell">
+                            <form onSubmit={(e) => handleReset(e, m)} className="flex flex-col gap-2 bg-surface-muted p-3 sm:flex-row sm:items-end xl:my-1 xl:rounded-lg">
+                              <Field label={`New password for @${m.username}`} htmlFor={`reset-${m.id}`} className="flex-1">
+                                <PasswordInput id={`reset-${m.id}`} autoFocus value={resetting.password} onChange={(password) => setResetting({ ...resetting, password })} />
+                              </Field>
+                              <div className="flex gap-2">
+                                <Button variant="secondary" onClick={() => setResetting(null)}>
+                                  Cancel
+                                </Button>
+                                <Button type="submit" loading={busy === `reset:${m.id}`}>
+                                  Save password
+                                </Button>
+                              </div>
+                            </form>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 

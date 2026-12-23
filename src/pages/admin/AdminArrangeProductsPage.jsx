@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpToLine, ChevronDown, ChevronUp, CircleCheck, GripVertical, RotateCcw, Save } from 'lucide-react'
+import { ArrowUpToLine, ChevronDown, ChevronUp, CircleCheck, GripVertical } from 'lucide-react'
 import { StatusBadge } from '@/components/admin/Badges'
 import Button from '@/components/admin/Button'
 import PageHeader from '@/components/admin/PageHeader'
@@ -112,15 +112,15 @@ export default function AdminArrangeProductsPage() {
         description="Drag products into the order customers see in the shop. The top one shows first."
         actions={
           <>
-            <Button to="/admin/products" variant="secondary" icon={ArrowLeft}>
-              Products
+            <Button to="/admin/products" variant="secondary">
+              Back to products
             </Button>
             {dirty && (
-              <Button variant="ghost" icon={RotateCcw} onClick={() => change(null)} disabled={saving}>
+              <Button variant="ghost" onClick={() => change(null)} disabled={saving}>
                 Undo changes
               </Button>
             )}
-            <Button icon={Save} onClick={handleSave} loading={saving} disabled={!dirty}>
+            <Button onClick={handleSave} loading={saving} disabled={!dirty}>
               Save order
             </Button>
           </>
@@ -194,7 +194,7 @@ export default function AdminArrangeProductsPage() {
       {dirty && (
         <div className="sticky bottom-4 mt-4 flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-3 shadow-lg">
           <p className="text-sm text-ink-muted">You have unsaved changes.</p>
-          <Button icon={Save} onClick={handleSave} loading={saving}>
+          <Button onClick={handleSave} loading={saving}>
             Save order
           </Button>
         </div>

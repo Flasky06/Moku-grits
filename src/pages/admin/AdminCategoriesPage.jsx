@@ -1,19 +1,18 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, FolderTree, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { FolderTree } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
 import ListImport from '@/components/admin/ListImport'
 import { Select, TextInput } from '@/components/admin/FormControls'
 import PageHeader from '@/components/admin/PageHeader'
-import Spinner from '@/components/admin/Spinner'
+import TableSkeleton from '@/components/admin/TableSkeleton'
+import TextAction from '@/components/admin/TextAction'
 import EmptyState from '@/components/ui/EmptyState'
 import { useAuth } from '@/context/AuthContext'
 import { useAllProducts, useCategories } from '@/hooks/useCatalogue'
 import { createCategories, createCategory, deleteCategory, updateCategory } from '@/services/categoryService'
 import { buildCategoryTree, childrenOf, topLevel } from '@/utils/categories'
-
-const iconButton = 'flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-raised hover:text-ink'
 
 // Group picker shared by the add form and the inline editor.
 function ParentSelect({ groups, value, onChange, excludeId, className = '' }) {
@@ -51,49 +50,58 @@ function CategoryRow({ category, count, depth, groups, canMove, canManage, onSav
 
   if (editing) {
     return (
-      <form onSubmit={handleSave} className={`flex flex-wrap items-center gap-2 px-4 py-3 sm:px-5 ${depth ? 'sm:pl-12' : ''}`}>
-        <TextInput
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
-          aria-label="Category name"
-          className="h-9 min-w-40 flex-1"
-        />
-        {canMove && (
-          <div className="w-full sm:w-56">
-            <ParentSelect groups={groups} value={parentId} onChange={setParentId} excludeId={category.id} className="h-9" />
-          </div>
-        )}
-        <button type="submit" disabled={busy} className={`${iconButton} text-brand`} aria-label="Save">
-          <Check className="size-4" />
-        </button>
-        <button type="button" onClick={() => setEditing(false)} className={iconButton} aria-label="Cancel">
-          <X className="size-4" />
-        </button>
-      </form>
+      <tr>
+        <td colSpan={canManage ? 3 : 2} className={depth ? 'sm:pl-9' : ''}>
+          <form onSubmit={handleSave} className="flex flex-wrap items-center gap-2">
+            <TextInput
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
+              aria-label="Category name"
+              className="h-9 min-w-40 flex-1"
+            />
+            {canMove && (
+              <div className="w-full sm:w-56">
+                <ParentSelect groups={groups} value={parentId} onChange={setParentId} excludeId={category.id} className="h-9" />
+              </div>
+            )}
+            <TextAction type="submit" disabled={busy} strong>
+              Save
+            </TextAction>
+            <TextAction onClick={() => setEditing(false)}>Cancel</TextAction>
+          </form>
+        </td>
+      </tr>
     )
   }
 
+  // Groups are bold on a shaded row; subcategories are set in underneath.
   return (
-    <div className={`flex items-center gap-3 px-4 py-3 sm:px-5 ${depth ? 'pl-8 sm:pl-12' : 'bg-surface-muted/60'}`}>
-      <div className="min-w-0 flex-1">
-        <p className={`truncate ${depth ? 'text-sm' : 'font-semibold'}`}>{category.name}</p>
-        <Link to={`/admin/products?category=${category.id}`} className="-my-2 inline-block py-2 text-xs text-ink-subtle hover:text-brand">
-          {count} {count === 1 ? 'product' : 'products'}
+    <tr className={depth ? 'hover:bg-surface-muted/60' : 'bg-surface-muted/70'}>
+      <td className={`wrap-break-word ${depth ? 'pl-7 sm:pl-9' : 'font-semibold'}`}>{category.name}</td>
+      <td>
+        <Link
+          to={`/admin/products?category=${category.id}`}
+          aria-label={`${count} ${count === 1 ? 'product' : 'products'} in ${category.name}`}
+          className={`inline-block min-w-9 py-2 tabular-nums hover:text-brand hover:underline ${count ? '' : 'text-ink-subtle'}`}
+        >
+          {count}
         </Link>
-      </div>
+      </td>
       {canManage && (
-        <>
-          <button type="button" onClick={startEditing} className={iconButton} aria-label={`Edit ${category.name}`}>
-            <Pencil className="size-4" />
-          </button>
-          <button type="button" onClick={() => onDelete(category)} className={`${iconButton} hover:text-danger`} aria-label={`Delete ${category.name}`}>
-            <Trash2 className="size-4" />
-          </button>
-        </>
+        <td className="px-1.5">
+          <div className="flex justify-end gap-1">
+            <TextAction onClick={startEditing} label={`Edit ${category.name}`}>
+              Edit
+            </TextAction>
+            <TextAction onClick={() => onDelete(category)} label={`Delete ${category.name}`} danger>
+              Delete
+            </TextAction>
+          </div>
+        </td>
       )}
-    </div>
+    </tr>
   )
 }
 
@@ -169,9 +177,9 @@ export default function AdminCategoriesPage() {
 
   return (
     <>
-      <PageHeader title="Categories" description="Groups and their subcategories, as shown in the shop menu" />
+      <PageHeader title="Categories" />
 
-      <form onSubmit={handleAdd} className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-2 shadow-card sm:flex-row">
+      <form onSubmit={handleAdd} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-2 shadow-card sm:flex-row">
         <TextInput
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
@@ -182,7 +190,7 @@ export default function AdminCategoriesPage() {
         <div className="sm:w-64">
           <ParentSelect groups={groups} value={newParent} onChange={setNewParent} />
         </div>
-        <Button type="submit" icon={Plus} loading={busy && !pendingDelete} disabled={!newName.trim()}>
+        <Button type="submit" loading={busy && !pendingDelete} disabled={!newName.trim()}>
           Add
         </Button>
       </form>
@@ -204,43 +212,41 @@ export default function AdminCategoriesPage() {
         </p>
       )}
 
-      <div className="mt-4 space-y-4">
+      <div className="mt-3">
         {loading && !categories.length ? (
-          <div className="flex justify-center py-20">
-            <Spinner />
-          </div>
+          <TableSkeleton columns={3} />
         ) : tree.length === 0 ? (
           <EmptyState icon={FolderTree} title="No categories yet" description="Add a group first, then subcategories inside it." />
         ) : (
-          tree.map((group) => (
-            <section key={group.id} className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-              <CategoryRow
-                category={group}
-                count={counts[group.id] ?? 0}
-                depth={0}
-                groups={groups}
-                canMove={!group.children.length}
-                canManage={isAdmin}
-                onSave={handleSave}
-                onDelete={requestDelete}
-                busy={busy}
-              />
-              {group.children.map((c) => (
-                <CategoryRow
-                  key={c.id}
-                  category={c}
-                  count={counts[c.id] ?? 0}
-                  depth={1}
-                  groups={groups}
-                  canMove
-                  canManage={isAdmin}
-                  onSave={handleSave}
-                  onDelete={requestDelete}
-                  busy={busy}
-                />
-              ))}
-            </section>
-          ))
+          <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th className="w-24 sm:w-40">Products</th>
+                  {isAdmin && <th className="w-24 text-right sm:w-28">Actions</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {tree
+                  .flatMap((group) => [group, ...group.children])
+                  .map((c) => (
+                    <CategoryRow
+                      key={c.id}
+                      category={c}
+                      count={counts[c.id] ?? 0}
+                      depth={c.parent_id ? 1 : 0}
+                      groups={groups}
+                      canMove={!c.children?.length}
+                      canManage={isAdmin}
+                      onSave={handleSave}
+                      onDelete={requestDelete}
+                      busy={busy}
+                    />
+                  ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

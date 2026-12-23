@@ -13,7 +13,6 @@ export default function AdminColorsPage() {
   return (
     <NamedListManager
       title="Colours"
-      description="The colours staff can tick on a product; customers pick one when ordering"
       noun="Colour"
       icon={Palette}
       emptyHint="Add colours like Black, White or Blue, then tick them on each product."

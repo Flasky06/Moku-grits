@@ -13,7 +13,6 @@ export default function AdminBrandsPage() {
   return (
     <NamedListManager
       title="Brands"
-      description="The brands staff can choose from when adding a product"
       noun="Brand"
       icon={Tag}
       emptyHint="Add the brands you sell, then pick one on each product."

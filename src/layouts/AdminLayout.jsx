@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { ExternalLink, FolderTree, Layers, LayoutDashboard, LogOut, Menu, Package, Palette, Tag, Users } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import Logo from '@/components/ui/Logo'
 import Drawer from '@/components/ui/Drawer'
 import { isSupabaseConfigured } from '@/config/env'
@@ -9,21 +9,19 @@ import { useAuth } from '@/context/AuthContext'
 import { ROLES } from '@/services/authService'
 
 // `roles`: who sees the link. Matches the route guards in App.jsx.
-// Grouped into sections; a section with no visible links (e.g. for staff) is hidden.
-const navSections = [
-  { title: null, items: [{ to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['admin', 'staff'] }] },
-  {
-    title: 'Catalogue',
-    items: [
-      { to: '/admin/products', label: 'Products', icon: Package, roles: ['admin', 'staff'] },
-      { to: '/admin/categories', label: 'Categories', icon: FolderTree, roles: ['admin', 'staff'] },
-      { to: '/admin/brands', label: 'Brands', icon: Tag, roles: ['admin', 'staff'] },
-      { to: '/admin/colors', label: 'Colours', icon: Palette, roles: ['admin', 'staff'] },
-      { to: '/admin/variations', label: 'Variations', icon: Layers, roles: ['admin', 'staff'] },
-    ],
-  },
-  { title: 'Settings', items: [{ to: '/admin/users', label: 'Team', icon: Users, roles: ['admin'] }] },
+const navItems = [
+  { to: '/admin', label: 'Dashboard', end: true, roles: ['admin', 'staff'] },
+  { to: '/admin/products', label: 'Products', roles: ['admin', 'staff'] },
+  { to: '/admin/categories', label: 'Categories', roles: ['admin', 'staff'] },
+  { to: '/admin/brands', label: 'Brands', roles: ['admin', 'staff'] },
+  { to: '/admin/colors', label: 'Colours', roles: ['admin', 'staff'] },
+  { to: '/admin/variations', label: 'Variations', roles: ['admin', 'staff'] },
+  { to: '/admin/users', label: 'Team', roles: ['admin'] },
 ]
+
+// Text only. Rows are short enough on computers for the whole menu to fit a small laptop
+// without its own scrollbar, and taller on touch screens.
+const rowClass = 'block rounded-lg px-3 py-2.5 text-sm font-medium transition lg:py-2 lg:pointer-coarse:py-2.5'
 
 // `inDrawer`: the phone drawer already shows its own header, so skip the logo row there.
 function Sidebar({ onNavigate, inDrawer = false }) {
@@ -36,61 +34,50 @@ function Sidebar({ onNavigate, inDrawer = false }) {
       {!inDrawer && (
         <>
           <div className="brand-stripe h-1 shrink-0" aria-hidden="true" />
-          <Link to="/admin" onClick={onNavigate} className="flex h-20 shrink-0 items-center border-b border-border px-6">
-            <Logo className="h-11" />
+          <Link to="/admin" onClick={onNavigate} className="flex h-16 shrink-0 items-center border-b border-border px-6">
+            <Logo className="h-10" />
           </Link>
         </>
       )}
 
-      <nav className="flex-1 space-y-5 overflow-y-auto p-4" aria-label="Admin">
-        {navSections.map(({ title, items }) => {
-          const visible = items.filter((item) => item.roles.includes(role))
-          if (!visible.length) return null
-          return (
-            <div key={title ?? 'main'}>
-              {title && <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-widest text-ink-subtle uppercase">{title}</p>}
-              <div className="space-y-1">
-                {visible.map(({ to, label, icon: Icon, end }) => (
-                  <NavLink
-                    key={to}
-                    to={to}
-                    end={end}
-                    onClick={onNavigate}
-                    className={({ isActive }) =>
-                      `relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                        isActive
-                          ? 'bg-brand-soft font-semibold text-brand before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-brand'
-                          : 'text-ink-muted hover:bg-surface-raised hover:text-ink'
-                      }`
-                    }
-                  >
-                    <Icon className="size-[18px]" aria-hidden="true" />
-                    {label}
-                  </NavLink>
-                ))}
-              </div>
-            </div>
-          )
-        })}
+      <nav className="flex-1 space-y-0.5 overflow-y-auto p-3" aria-label="Admin">
+        {navItems
+          .filter((item) => item.roles.includes(role))
+          .map(({ to, label, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                `relative ${rowClass} ${
+                  isActive
+                    ? 'bg-brand-soft font-semibold text-brand before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-brand'
+                    : 'text-ink-muted hover:bg-surface-raised hover:text-ink'
+                }`
+              }
+            >
+              {label}
+            </NavLink>
+          ))}
       </nav>
 
-      <div className="space-y-3 border-t border-border p-4">
+      <div className="space-y-2 border-t border-border p-3">
         <a
           href="/"
           target="_blank"
           rel="noreferrer"
-          className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-surface-raised hover:text-ink"
+          className={`${rowClass} text-ink-muted hover:bg-surface-raised hover:text-ink`}
         >
-          <ExternalLink className="size-[18px]" aria-hidden="true" />
           View store
         </a>
-        <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-3 shadow-card">
+        <div className="flex items-center gap-3 rounded-xl border border-border bg-surface p-2">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">
             {initial}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{displayName}</span>
-            <span className="text-xs text-ink-subtle">
+            <span className="block truncate text-xs text-ink-subtle">
               {ROLES[role]?.label}
               {!isSupabaseConfigured && ' · Demo'}
             </span>
@@ -98,10 +85,9 @@ function Sidebar({ onNavigate, inDrawer = false }) {
           <button
             type="button"
             onClick={signOut}
-            aria-label="Sign out"
-            className="flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-raised hover:text-ink"
+            className="shrink-0 rounded-lg px-2 py-2 text-xs font-semibold text-ink-muted hover:bg-surface-raised hover:text-ink"
           >
-            <LogOut className="size-4" />
+            Sign out
           </button>
         </div>
       </div>
@@ -127,7 +113,7 @@ export default function AdminLayout() {
 
   return (
     <div className="theme-admin min-h-dvh bg-surface-muted text-ink">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-border bg-surface lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-border bg-surface lg:block">
         <Sidebar />
       </aside>
 
@@ -154,8 +140,8 @@ export default function AdminLayout() {
         </Drawer>
       )}
 
-      <main className="lg:pl-64">
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+      <main className="lg:pl-60">
+        <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 2xl:max-w-7xl">
           <Outlet />
         </div>
       </main>

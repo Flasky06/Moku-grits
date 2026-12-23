@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowDownUp, CircleAlert, CircleCheck, CircleDashed, Copy, FileSpreadsheet, ImagePlus, LayoutGrid, Package, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Package } from 'lucide-react'
 import { StatusBadge } from '@/components/admin/Badges'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
 import { Select } from '@/components/admin/FormControls'
 import PageHeader from '@/components/admin/PageHeader'
 import { PriceEdit, StockSwitch } from '@/components/admin/QuickEdit'
-import Spinner from '@/components/admin/Spinner'
-import StatCard from '@/components/admin/StatCard'
-import { ACCENT } from '@/utils/accents'
+import TableSkeleton from '@/components/admin/TableSkeleton'
+import TextAction from '@/components/admin/TextAction'
 import ProductImage from '@/components/product/ProductImage'
 import CategoryOptions from '@/components/ui/CategoryOptions'
 import EmptyState from '@/components/ui/EmptyState'
@@ -29,19 +28,18 @@ const VIEW_FILTERS = {
 
 // `onDelete` is omitted for staff, who can add and edit but not delete.
 function RowActions({ product, onDuplicate, onDelete, busy }) {
-  const button = 'flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-raised hover:text-ink disabled:opacity-40'
   return (
-    <div className="flex items-center justify-end gap-1">
-      <Link to={`/admin/products/${product.id}`} className={button} aria-label={`Edit ${product.name}`}>
-        <Pencil className="size-4" />
-      </Link>
-      <button type="button" onClick={() => onDuplicate(product)} disabled={busy} className={button} aria-label={`Duplicate ${product.name}`}>
-        <Copy className="size-4" />
-      </button>
+    <div className="flex items-center justify-end gap-0.5">
+      <TextAction to={`/admin/products/${product.id}`} label={`Edit ${product.name}`}>
+        Edit
+      </TextAction>
+      <TextAction onClick={() => onDuplicate(product)} disabled={busy} label={`Copy ${product.name}`}>
+        Copy
+      </TextAction>
       {onDelete && (
-        <button type="button" onClick={() => onDelete(product)} disabled={busy} className={`${button} hover:text-danger`} aria-label={`Delete ${product.name}`}>
-          <Trash2 className="size-4" />
-        </button>
+        <TextAction onClick={() => onDelete(product)} disabled={busy} label={`Delete ${product.name}`} danger>
+          Delete
+        </TextAction>
       )}
     </div>
   )
@@ -79,6 +77,12 @@ export default function AdminProductsPage() {
   // Filtering by a group includes its subcategories.
   const categoryIds = withDescendants(categories, categoryId)
   const stats = summarizeInventory(products)
+  const tabs = [
+    { id: 'all', label: 'All', count: stats.total },
+    { id: 'active', label: 'Active', count: stats.active },
+    { id: 'draft', label: 'Drafts', count: stats.drafts },
+    { id: 'out-of-stock', label: 'Out of stock', count: stats.outOfStock },
+  ]
 
   const term = search.trim().toLowerCase()
   // Listed in shop order (Position), so the owner sees what customers see.
@@ -162,44 +166,51 @@ export default function AdminProductsPage() {
     <>
       <PageHeader
         title="Products"
-        description="Manage your inventory and catalogue"
         actions={
           <>
-            <Button to="/admin/products/arrange" variant="secondary" icon={ArrowDownUp}>
+            <Button to="/admin/products/arrange" variant="secondary">
               Arrange
             </Button>
-            <Button to="/admin/products/import" variant="secondary" icon={FileSpreadsheet}>
+            <Button to="/admin/products/import" variant="secondary">
               Import
             </Button>
-            <Button to="/admin/products/new" icon={Plus}>
+            <Button to="/admin/products/new">
               Add product
             </Button>
           </>
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <StatCard icon={LayoutGrid} label="All products" value={stats.total} highlight={view === 'all'} onClick={() => setParam('view', 'all')} />
-        <StatCard icon={CircleCheck} accent={ACCENT.teal} label="Active" value={stats.active} active={view === 'active'} onClick={() => setParam('view', 'active')} />
-        <StatCard icon={CircleDashed} accent={ACCENT.blue} label="Drafts" value={stats.drafts} active={view === 'draft'} onClick={() => setParam('view', 'draft')} />
-        <StatCard
-          icon={CircleAlert}
-          accent={ACCENT.magenta} label="Out of stock"
-          value={stats.outOfStock}
-          active={view === 'out-of-stock'}
-          onClick={() => setParam('view', 'out-of-stock')}
-        />
-      </div>
-
-      <div className="mt-6 flex flex-col gap-2 rounded-2xl border border-border bg-surface p-2 shadow-card sm:flex-row">
-        <div className="flex-1">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search products…" />
+      {/* Tabs, search and category in one block above the list. */}
+      <div className="rounded-xl border border-border bg-surface shadow-card xl:flex">
+        <div role="group" aria-label="Show" className="flex overflow-x-auto border-b border-border px-1 scrollbar-none sm:px-2 xl:shrink-0 xl:border-b-0">
+          {tabs.map(({ id, label, count }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setParam('view', id)}
+              aria-pressed={view === id}
+              className={`relative flex flex-auto items-center justify-center gap-1 px-1 py-3 text-[13px] whitespace-nowrap transition sm:flex-none sm:gap-1.5 sm:px-4 sm:text-sm ${
+                view === id
+                  ? 'font-semibold text-brand after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-brand'
+                  : 'font-medium text-ink-muted hover:text-ink'
+              }`}
+            >
+              {label}
+              <span className={`rounded-full px-1.5 text-xs tabular-nums ${view === id ? 'bg-brand-soft' : 'bg-surface-raised'}`}>{count}</span>
+            </button>
+          ))}
         </div>
-        <Select value={categoryId} onChange={(e) => setParam('category', e.target.value)} className="h-13 sm:w-52" aria-label="Filter by category">
-          <option value="">All categories</option>
-          <CategoryOptions categories={categories} filter />
-          <option value="none">Uncategorised</option>
-        </Select>
+        <div className="flex flex-col gap-2 p-2 sm:flex-row xl:flex-1">
+          <div className="flex-1">
+            <SearchInput value={search} onChange={setSearch} placeholder="Search products…" />
+          </div>
+          <Select value={categoryId} onChange={(e) => setParam('category', e.target.value)} className="h-11 sm:w-52 xl:h-9" aria-label="Filter by category">
+            <option value="">All categories</option>
+            <CategoryOptions categories={categories} filter />
+            <option value="none">Uncategorised</option>
+          </Select>
+        </div>
       </div>
 
       {error && (
@@ -211,9 +222,8 @@ export default function AdminProductsPage() {
       {needPhoto > 0 && (
         <Link
           to="/admin/products/photos"
-          className="mt-4 flex items-center gap-2 rounded-xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand hover:underline"
+          className="mt-3 block rounded-xl bg-brand-soft px-4 py-2 text-sm font-medium text-brand hover:underline"
         >
-          <ImagePlus className="size-4 shrink-0" aria-hidden="true" />
           {needPhoto} {needPhoto === 1 ? 'product needs' : 'products need'} a photo. Add photos
         </Link>
       )}
@@ -229,65 +239,64 @@ export default function AdminProductsPage() {
             />
             {pickedNow.length ? `${pickedNow.length} selected` : 'Select all drafts'}
           </label>
-          <Button size="sm" icon={CircleCheck} disabled={!pickedNow.length} onClick={() => setConfirmActivate(true)}>
+          <Button size="sm" disabled={!pickedNow.length} onClick={() => setConfirmActivate(true)}>
             Make active
           </Button>
         </div>
       )}
 
-      <div className="mt-4">
+      <div className="mt-3">
         {loading && !products.length ? (
-          <div className="flex justify-center py-20">
-            <Spinner />
-          </div>
+          <TableSkeleton columns={6} />
         ) : visible.length === 0 ? (
           <EmptyState
             icon={Package}
             title={products.length ? 'No products match' : 'No products yet'}
             description={products.length ? 'Try a different search or filter.' : 'Add your first product to start selling.'}
-            action={!products.length && <Button to="/admin/products/new" icon={Plus}>Add product</Button>}
+            action={!products.length && <Button to="/admin/products/new">Add product</Button>}
           />
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-border bg-surface shadow-card">
+          <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
             {/* Desktop table */}
-            <table className="hidden w-full text-sm xl:table">
+            <table className="data-table hidden xl:table">
               <thead>
-                <tr className="border-b border-border text-left text-[11px] font-semibold tracking-wider text-ink-subtle uppercase">
-                  <th className="w-14 py-3.5 pl-5 text-center" title={picking ? undefined : 'Position in shop (1 shows first)'}>
+                <tr>
+                  <th className="w-12 text-center" title={picking ? undefined : 'Position in shop (1 shows first)'}>
                     {picking ? <span className="sr-only">Select</span> : '#'}
                   </th>
-                  <th className="px-3 py-3.5">Product</th>
-                  <th className="px-3 py-3.5">Status</th>
-                  <th className="px-3 py-3.5">Stock</th>
-                  <th className="px-3 py-3.5">Price</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
+                  <th>Product</th>
+                  <th className="w-38 2xl:w-52">Category</th>
+                  <th className="w-21">Status</th>
+                  <th className="w-22 2xl:w-37">In stock</th>
+                  <th className="w-38">Price</th>
+                  <th className="w-36 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody>
                 {visible.map((p) => (
                   <tr key={p.id} className="hover:bg-surface-muted/60">
-                    <td className="py-3 pl-5 text-center font-semibold text-ink-subtle tabular-nums">
+                    <td className="text-center text-ink-subtle tabular-nums">
                       {picking ? <PickBox product={p} picked={picked.has(p.id)} onToggle={togglePick} /> : p.position}
                     </td>
-                    <td className="px-3 py-3">
-                      <Link to={`/admin/products/${p.id}`} className="flex items-center gap-3.5">
-                        <ProductImage src={p.image_url} alt="" className="size-12 shrink-0 rounded-xl border border-border" />
-                        <span className="min-w-0">
-                          <span className="block truncate font-semibold">{p.name}</span>
-                          <span className="text-xs text-ink-subtle">{categoryName[p.category_id] ?? 'Uncategorised'}</span>
-                        </span>
+                    <td>
+                      <Link to={`/admin/products/${p.id}`} className="flex items-center gap-2.5" title={p.name}>
+                        <ProductImage src={p.image_url} alt="" className="size-9 shrink-0 rounded-lg border border-border" />
+                        <span className="truncate font-semibold">{p.name}</span>
                       </Link>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className={`truncate ${categoryName[p.category_id] ? 'text-ink-muted' : 'text-danger'}`} title={categoryName[p.category_id]}>
+                      {categoryName[p.category_id] ?? 'None'}
+                    </td>
+                    <td>
                       <StatusBadge status={p.status} />
                     </td>
-                    <td className="px-3 py-3">
+                    <td>
                       <StockSwitch key={p.id} product={p} onSaved={reload} />
                     </td>
-                    <td className="px-3 py-3">
+                    <td>
                       <PriceEdit key={p.id} product={p} onSaved={reload} />
                     </td>
-                    <td className="px-5 py-3">
+                    <td className="px-1.5">
                       <RowActions product={p} onDuplicate={handleDuplicate} onDelete={isAdmin ? setPendingDelete : undefined} busy={busyId === p.id} />
                     </td>
                   </tr>
@@ -301,21 +310,21 @@ export default function AdminProductsPage() {
                 <li key={p.id} className="p-3">
                   <div className="flex items-center gap-3">
                     {picking && <PickBox product={p} picked={picked.has(p.id)} onToggle={togglePick} />}
-                    <Link to={`/admin/products/${p.id}`} className="flex min-w-0 flex-1 items-center gap-3">
-                      <ProductImage src={p.image_url} alt="" className="size-14 shrink-0 rounded-xl border border-border" />
-                      <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 text-sm font-semibold">
-                          {p.position != null && <span className="mr-1.5 text-ink-subtle tabular-nums">#{p.position}</span>}
-                          {p.name}
-                        </span>
-                        <span className="mt-1 flex">
-                          <StatusBadge status={p.status} />
-                        </span>
-                      </span>
+                    <Link to={`/admin/products/${p.id}`} className="shrink-0" tabIndex={-1} aria-hidden="true">
+                      <ProductImage src={p.image_url} alt="" className="size-14 rounded-xl border border-border" />
                     </Link>
-                    <RowActions product={p} onDuplicate={handleDuplicate} onDelete={isAdmin ? setPendingDelete : undefined} busy={busyId === p.id} />
+                    <div className="min-w-0 flex-1">
+                      <Link to={`/admin/products/${p.id}`} className="line-clamp-2 text-sm font-semibold">
+                        {p.position != null && <span className="mr-1.5 text-ink-subtle tabular-nums">#{p.position}</span>}
+                        {p.name}
+                      </Link>
+                      <div className="flex items-center justify-between gap-2">
+                        <StatusBadge status={p.status} />
+                        <RowActions product={p} onDuplicate={handleDuplicate} onDelete={isAdmin ? setPendingDelete : undefined} busy={busyId === p.id} />
+                      </div>
+                    </div>
                   </div>
-                  <div className={`mt-2 flex flex-wrap items-start gap-x-4 gap-y-2 ${picking ? 'pl-8' : ''}`}>
+                  <div className={`mt-1 flex flex-wrap items-start gap-x-4 gap-y-2 ${picking ? 'pl-8' : ''}`}>
                     <PriceEdit key={p.id} product={p} onSaved={reload} />
                     <div className="pt-2">
                       <StockSwitch key={p.id} product={p} onSaved={reload} />

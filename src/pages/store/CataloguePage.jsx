@@ -132,10 +132,10 @@ export default function CataloguePage() {
       />
       <h1 className="sr-only">{title}</h1>
 
-      <div className="grid gap-8 lg:grid-cols-[250px_1fr]">
+      <div className="grid gap-8 lg:grid-cols-[15.25rem_1fr] xl:grid-cols-[15.625rem_1fr] xl:gap-10 min-[112.5rem]:grid-cols-[17rem_1fr]">
         {/* Stays in view beside the products, below the sticky header. A list taller than the
             screen scrolls on its own; the side padding keeps the price handles from being cut. */}
-        <aside className="sticky top-34 -mx-3 hidden max-h-[calc(100vh-8.5rem)] self-start overflow-y-auto px-3 pb-4 [scrollbar-width:thin] lg:block">
+        <aside className="sticky top-34 -mx-3 hidden max-h-[calc(100vh-8.5rem)] self-start overflow-y-auto px-3 pb-4 [scrollbar-color:var(--color-border-strong)_transparent] [scrollbar-width:thin] lg:block">
           {filters(group && <SubcategoryList group={group} subcategories={childrenOf(categories, group.id)} activeSlug={categorySlug} counts={productCounts} />)}
         </aside>
 
@@ -161,7 +161,7 @@ export default function CataloguePage() {
             <div className="ml-auto flex items-center gap-2">
               {(brands.length > 1 || selectedBrands.length > 0) && (
                 <label className="hidden items-center gap-2 text-sm text-ink-muted sm:flex">
-                  <span className="hidden md:inline">Brand</span>
+                  <span className="hidden min-[50rem]:inline">Brand</span>
                   <select
                     value={brandChoice}
                     onChange={(e) => update({ brand: e.target.value })}
@@ -185,7 +185,7 @@ export default function CataloguePage() {
                 </label>
               )}
               <label className="flex items-center gap-2 text-sm text-ink-muted">
-                <span className="hidden md:inline">Sort by</span>
+                <span className="hidden min-[50rem]:inline">Sort by</span>
                 <select value={sort} onChange={(e) => update({ sort: e.target.value })} className={selectClass} aria-label="Sort products">
                   {SORT_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>

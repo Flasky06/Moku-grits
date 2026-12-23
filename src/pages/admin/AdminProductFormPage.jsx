@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Bold, Check, ExternalLink, Eye, Heading, List, PackageX, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, Bold, Check, Eye, Heading, List, PackageX, Pencil, Trash2 } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import { Field, PrefixInput, Select, TextInput, Toggle } from '@/components/admin/FormControls'
 import OptionsEditor from '@/components/admin/OptionsEditor'
@@ -162,7 +162,7 @@ function SpecsEditor({ specs, onChange, error }) {
         </div>
       ))}
       {error && <p className="text-xs text-danger">{error}</p>}
-      <Button variant="secondary" size="sm" icon={Plus} onClick={() => onChange([...specs, { label: '', value: '' }])}>
+      <Button variant="secondary" size="sm" onClick={() => onChange([...specs, { label: '', value: '' }])}>
         Add specification
       </Button>
     </div>
@@ -241,7 +241,6 @@ function ListEditor({ items: features, onChange, error, max, noun, placeholder }
         <Button
           variant="secondary"
           size="sm"
-          icon={Plus}
           disabled={full}
           onClick={() => {
             focusIndex.current = features.length
@@ -411,7 +410,7 @@ function ProductForm({ product }) {
         <h1 className="text-xl font-bold tracking-tight">{product ? 'Edit product' : 'Add product'}</h1>
         <div className="flex gap-2">
           {product?.status === 'active' && (
-            <Button variant="secondary" icon={ExternalLink} onClick={() => window.open(`/products/${product.slug}`, '_blank')}>
+            <Button variant="secondary" onClick={() => window.open(`/products/${product.slug}`, '_blank')}>
               View
             </Button>
           )}
@@ -510,7 +509,7 @@ function ProductForm({ product }) {
                     <PrefixInput id="compare" prefix={env.currency} type="number" inputMode="decimal" min="0" step="any" {...bind('compare_at_price')} />
                   </Field>
                 </div>
-                <Button variant="secondary" size="sm" icon={Plus} onClick={addOptions}>
+                <Button variant="secondary" size="sm" onClick={addOptions}>
                   Add options with different prices
                 </Button>
                 <p className="text-xs text-ink-subtle">For one product sold in several sizes, such as a phone in 128GB and 256GB.</p>

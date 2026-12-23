@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ChevronDown, Download, FileSpreadsheet, Upload } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import { LIST_KINDS, MAX_LIST_ROWS, buildListTemplate, checkListRows, parseListSheet } from '@/utils/listImport'
 import { downloadXlsx } from '@/utils/xlsx'
@@ -94,7 +94,6 @@ export default function ListImport({ kind, items, importRows, onDone }) {
         aria-expanded={open}
         className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-muted/60 sm:px-5"
       >
-        <FileSpreadsheet className="size-5 shrink-0 text-brand" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">Import from Excel</span>
           <span className="block text-xs text-ink-muted">Add many {many} at once</span>
@@ -126,7 +125,7 @@ export default function ListImport({ kind, items, importRows, onDone }) {
                     ? 'Fill in Name, and pick the Group it goes under. Leave Group empty for a new main group.'
                     : `One ${one} per row. It also lists the ${many} already in the shop.`}
                 </p>
-                <Button variant="secondary" size="sm" icon={Download} onClick={downloadTemplate} className="mt-3">
+                <Button variant="secondary" size="sm" onClick={downloadTemplate} className="mt-3">
                   Download template
                 </Button>
               </div>
@@ -157,7 +156,7 @@ export default function ListImport({ kind, items, importRows, onDone }) {
                     dragging ? 'border-brand bg-brand-soft text-brand' : 'border-border-strong text-ink-muted hover:border-brand hover:text-brand'
                   }`}
                 >
-                  <Upload className="size-4" aria-hidden="true" /> Choose the file or drag it here
+                  Choose the file or drag it here
                 </label>
               </div>
             </div>

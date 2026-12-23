@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownUp, ArrowRight, CircleAlert, CircleCheck, CircleDashed, ExternalLink, LayoutGrid, Plus, RotateCcw, TriangleAlert } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
 import PageHeader from '@/components/admin/PageHeader'
 import StatCard from '@/components/admin/StatCard'
-import { ACCENT } from '@/utils/accents'
 import ProductImage from '@/components/product/ProductImage'
 import StockStatus from '@/components/product/StockStatus'
 import { isSupabaseConfigured } from '@/config/env'
@@ -55,13 +53,13 @@ export default function AdminDashboardPage() {
         description={`${today} · Here’s how your shop looks today.`}
         actions={
           <>
-            <Button to="/admin/products/arrange" variant="secondary" icon={ArrowDownUp}>
+            <Button to="/admin/products/arrange" variant="secondary">
               Arrange
             </Button>
-            <Button href="/" target="_blank" rel="noreferrer" variant="secondary" icon={ExternalLink}>
+            <Button href="/" target="_blank" rel="noreferrer" variant="secondary">
               View store
             </Button>
-            <Button to="/admin/products/new" icon={Plus}>
+            <Button to="/admin/products/new">
               Add product
             </Button>
           </>
@@ -69,10 +67,10 @@ export default function AdminDashboardPage() {
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <StatCard icon={LayoutGrid} label="All products" value={stats.total} highlight />
-        <StatCard icon={CircleCheck} accent={ACCENT.teal} label="Active" value={stats.active} />
-        <StatCard icon={CircleDashed} accent={ACCENT.blue} label="Drafts" value={stats.drafts} />
-        <StatCard icon={CircleAlert} accent={ACCENT.magenta} label="Out of stock" value={stats.outOfStock} />
+        <StatCard label="All products" value={stats.total} highlight />
+        <StatCard label="Active" value={stats.active} />
+        <StatCard label="Drafts" value={stats.drafts} />
+        <StatCard label="Out of stock" value={stats.outOfStock} />
       </div>
 
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
@@ -80,13 +78,13 @@ export default function AdminDashboardPage() {
           title="Needs attention"
           action={
             <Link to="/admin/products?view=out-of-stock" className="flex items-center gap-1 text-xs font-semibold text-brand">
-              View all <ArrowRight className="size-3.5" />
+              View all
             </Link>
           }
         >
           {needsAttention.length === 0 ? (
             <p className="flex items-center gap-2 px-5 py-8 text-sm text-ink-muted">
-              <CircleCheck className="size-4 text-brand" /> All active products are in stock.
+              All active products are in stock.
             </p>
           ) : (
             <ul className="divide-y divide-border">
@@ -107,7 +105,7 @@ export default function AdminDashboardPage() {
           title="Recently added"
           action={
             <Link to="/admin/products" className="flex items-center gap-1 text-xs font-semibold text-brand">
-              All products <ArrowRight className="size-3.5" />
+              All products
             </Link>
           }
         >
@@ -128,10 +126,9 @@ export default function AdminDashboardPage() {
       {!isSupabaseConfigured && (
         <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex gap-2">
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
             Demo mode: changes are stored in this browser only. Add Supabase keys to go live.
           </p>
-          <Button variant="secondary" size="sm" icon={RotateCcw} onClick={() => setConfirmReset(true)}>
+          <Button variant="secondary" size="sm" onClick={() => setConfirmReset(true)}>
             Reset demo data
           </Button>
         </div>

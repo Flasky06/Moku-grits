@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Plus, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import { Field, PrefixInput, Select, TextInput } from '@/components/admin/FormControls'
 import { env } from '@/config/env'
@@ -49,13 +49,13 @@ export default function OptionsEditor({ variations, variationId, onVariation, is
 
       <ul className="space-y-3">
         {options.map((o, i) => (
-          <li key={i} className="grid grid-cols-2 gap-3 rounded-xl border border-border p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
-            <Field label={`Option ${i + 1}`} htmlFor={`option-${i}-name`} className="col-span-2 sm:col-span-1">
+          <li key={i} className="grid grid-cols-2 gap-3 rounded-xl border border-border p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:max-xl:grid-cols-2">
+            <Field label={`Option ${i + 1}`} htmlFor={`option-${i}-name`} className="col-span-2 sm:col-span-1 lg:max-xl:col-span-2">
               <TextInput id={`option-${i}-name`} value={o.name} onChange={(e) => update(i, 'name', e.target.value)} placeholder={i === 0 ? 'e.g. 128GB' : 'e.g. 256GB'} />
             </Field>
             {price(i, 'price', 'Price')}
             {price(i, 'compare_at_price', 'Was (optional)')}
-            <div className="col-span-2 flex items-center justify-between gap-2 sm:col-span-1 sm:self-end">
+            <div className="col-span-2 flex items-center justify-between gap-2 sm:col-span-1 sm:self-end lg:max-xl:col-span-2">
               <label className="flex h-10 cursor-pointer items-center gap-2 text-sm">
                 <input type="checkbox" checked={o.is_available} onChange={(e) => update(i, 'is_available', e.target.checked)} className="size-4 accent-brand" />
                 In stock
@@ -80,7 +80,7 @@ export default function OptionsEditor({ variations, variationId, onVariation, is
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="secondary" size="sm" icon={Plus} disabled={options.length >= MAX_OPTIONS} onClick={() => onChange([...options, { ...emptyOption }])}>
+        <Button variant="secondary" size="sm" disabled={options.length >= MAX_OPTIONS} onClick={() => onChange([...options, { ...emptyOption }])}>
           Add another option
         </Button>
         <button type="button" onClick={onRemoveAll} className="py-2 text-xs font-semibold text-ink-muted hover:text-ink hover:underline">

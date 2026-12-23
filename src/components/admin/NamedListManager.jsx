@@ -1,17 +1,15 @@
 import { useState } from 'react'
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
 import Button from '@/components/admin/Button'
 import ConfirmDialog from '@/components/admin/ConfirmDialog'
 import ListImport from '@/components/admin/ListImport'
 import { TextInput } from '@/components/admin/FormControls'
 import PageHeader from '@/components/admin/PageHeader'
-import Spinner from '@/components/admin/Spinner'
+import TableSkeleton from '@/components/admin/TableSkeleton'
+import TextAction from '@/components/admin/TextAction'
 import EmptyState from '@/components/ui/EmptyState'
 import { useAuth } from '@/context/AuthContext'
 
-const iconButton = 'flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-raised hover:text-ink'
-
-function Row({ item, count, noun, canManage, onRename, onDelete, busy }) {
+function Row({ number, item, count, noun, canManage, onRename, onDelete, busy }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(item.name)
 
@@ -29,48 +27,49 @@ function Row({ item, count, noun, canManage, onRename, onDelete, busy }) {
 
   if (editing) {
     return (
-      <form onSubmit={handleSave} className="flex items-center gap-2 px-4 py-2.5 sm:px-5">
-        <TextInput
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
-          aria-label={`${noun} name`}
-          className="h-9 flex-1"
-        />
-        <button type="submit" disabled={busy} className={`${iconButton} text-brand`} aria-label="Save">
-          <Check className="size-4" />
-        </button>
-        <button type="button" onClick={() => setEditing(false)} className={iconButton} aria-label="Cancel">
-          <X className="size-4" />
-        </button>
-      </form>
+      <tr>
+        <td colSpan={canManage ? 4 : 3}>
+          <form onSubmit={handleSave} className="flex items-center gap-2">
+            <TextInput
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
+              aria-label={`${noun} name`}
+              className="h-9 flex-1"
+            />
+            <TextAction type="submit" disabled={busy} strong>
+              Save
+            </TextAction>
+            <TextAction onClick={() => setEditing(false)}>Cancel</TextAction>
+          </form>
+        </td>
+      </tr>
     )
   }
 
   return (
-    <div className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{item.name}</p>
-        <p className="text-xs text-ink-subtle">
-          {count} {count === 1 ? 'product' : 'products'}
-        </p>
-      </div>
+    <tr className="hover:bg-surface-muted/60">
+      <td className="text-center text-ink-subtle tabular-nums">{number}</td>
+      <td className="font-medium wrap-break-word">{item.name}</td>
+      <td className={`tabular-nums ${count ? '' : 'text-ink-subtle'}`}>{count}</td>
       {canManage && (
-        <>
-          <button type="button" onClick={startEditing} className={iconButton} aria-label={`Rename ${item.name}`}>
-            <Pencil className="size-4" />
-          </button>
-          <button type="button" onClick={() => onDelete(item)} className={`${iconButton} hover:text-danger`} aria-label={`Delete ${item.name}`}>
-            <Trash2 className="size-4" />
-          </button>
-        </>
+        <td className="px-1.5">
+          <div className="flex justify-end gap-1">
+            <TextAction onClick={startEditing} label={`Edit ${item.name}`}>
+              Edit
+            </TextAction>
+            <TextAction onClick={() => onDelete(item)} label={`Delete ${item.name}`} danger>
+              Delete
+            </TextAction>
+          </div>
+        </td>
       )}
-    </div>
+    </tr>
   )
 }
 
-// Admin page for a simple A–Z name list (brands, colours): add, search, rename, delete.
+// Admin page for a simple A–Z name list (brands, colours, variations): add, search, rename, delete.
 // Staff can add; only admins see rename and delete.
 //   counts:        { [id]: number of products using it }
 //   blockInUse:    true → items used by products can't be deleted (brands)
@@ -78,7 +77,6 @@ function Row({ item, count, noun, canManage, onRename, onDelete, busy }) {
 //   importKind + createMany: adds "Import from Excel" ('brands' / 'colors')
 export default function NamedListManager({
   title,
-  description,
   noun,
   icon,
   emptyHint,
@@ -140,9 +138,9 @@ export default function NamedListManager({
 
   return (
     <>
-      <PageHeader title={title} description={description} />
+      <PageHeader title={title} />
 
-      <form onSubmit={handleAdd} className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-2 shadow-card sm:flex-row">
+      <form onSubmit={handleAdd} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-2 shadow-card sm:flex-row">
         <TextInput
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
@@ -150,7 +148,7 @@ export default function NamedListManager({
           aria-label={`New ${lower} name`}
           className="sm:flex-1"
         />
-        <Button type="submit" icon={Plus} loading={busy && !pendingDelete} disabled={!newName.trim()}>
+        <Button type="submit" loading={busy && !pendingDelete} disabled={!newName.trim()}>
           Add
         </Button>
       </form>
@@ -180,33 +178,44 @@ export default function NamedListManager({
           onChange={(e) => setSearch(e.target.value)}
           placeholder={`Search ${items.length} ${title.toLowerCase()}`}
           aria-label={`Search ${title.toLowerCase()}`}
-          className="mt-4 sm:max-w-xs"
+          className="mt-3 sm:max-w-xs"
         />
       )}
 
-      <div className="mt-4">
+      <div className="mt-3">
         {loading && !items.length ? (
-          <div className="flex justify-center py-20">
-            <Spinner />
-          </div>
+          <TableSkeleton columns={3} />
         ) : items.length === 0 ? (
           <EmptyState icon={icon} title={`No ${title.toLowerCase()} yet`} description={emptyHint} />
         ) : visible.length === 0 ? (
           <p className="py-10 text-center text-sm text-ink-subtle">Nothing matches “{search.trim()}”.</p>
         ) : (
-          <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-            {visible.map((item) => (
-              <Row
-                key={item.id}
-                item={item}
-                count={counts[item.id] ?? 0}
-                noun={noun}
-                canManage={isAdmin}
-                onRename={(x, name) => run(() => rename(x.id, name))}
-                onDelete={requestDelete}
-                busy={busy}
-              />
-            ))}
+          <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th className="w-10 text-center sm:w-12">#</th>
+                  <th>{noun}</th>
+                  <th className="w-21 sm:w-40">Products</th>
+                  {isAdmin && <th className="w-28 text-right">Actions</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((item, index) => (
+                  <Row
+                    key={item.id}
+                    number={index + 1}
+                    item={item}
+                    count={counts[item.id] ?? 0}
+                    noun={noun}
+                    canManage={isAdmin}
+                    onRename={(x, name) => run(() => rename(x.id, name))}
+                    onDelete={requestDelete}
+                    busy={busy}
+                  />
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

@@ -13,7 +13,6 @@ export default function AdminVariationsPage() {
   return (
     <NamedListManager
       title="Variations"
-      description="Names only, such as Storage or Length. Add the choices and prices, like 128GB and 256GB, on each product"
       noun="Variation"
       icon={Layers}
       emptyHint="Add names like Storage, Capacity or Length, then pick one on a product."

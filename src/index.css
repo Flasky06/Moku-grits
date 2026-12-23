@@ -186,3 +186,30 @@
     animation: none;
   }
 }
+
+/* Shared look of the Admin tables: soft header, thin lines between columns and rows. */
+@layer components {
+  .data-table {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 0.875rem;
+  }
+  .data-table th {
+    padding: 0.5rem 0.75rem;
+    background: var(--color-surface-muted);
+    color: var(--color-ink-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 0.25rem 0.75rem;
+  }
+  .data-table :is(th, td):not(:last-child) {
+    border-right: 1px solid var(--color-border);
+  }
+  .data-table tbody tr {
+    border-top: 1px solid var(--color-border);
+  }
+}

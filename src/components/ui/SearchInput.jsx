@@ -14,7 +14,7 @@ const SearchInput = forwardRef(function SearchInput({ id, value, onChange, place
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label="Search products"
-        className="h-13 w-full rounded-xl bg-surface-input pr-11 pl-12 text-base text-ink placeholder:text-ink-muted focus:ring-2 focus:ring-border-strong focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+        className="h-11 w-full xl:h-9 xl:text-sm rounded-xl bg-surface-input pr-11 pl-12 text-base text-ink placeholder:text-ink-muted focus:ring-2 focus:ring-border-strong focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
