@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { paginate } from '@/utils/catalogue'
 
-export const TABLE_PAGE_SIZE = 20
+export const TABLE_PAGE_SIZE = 10
 
 const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
 

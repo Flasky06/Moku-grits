@@ -2,7 +2,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 const base =
-  'flex size-10 shrink-0 items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface-raised disabled:opacity-40 xl:size-9'
+  'flex size-10 shrink-0 items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface-raised disabled:opacity-40 lg:pointer-fine:size-8'
 
 // Edit and Delete icons at the end of an Admin table row. `name` is what they act on.
 // Give `editTo` for a page or `onEdit` for a pop-up. Leave out `onDelete` for people who can't delete.

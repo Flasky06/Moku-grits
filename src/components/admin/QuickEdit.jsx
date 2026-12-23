@@ -77,7 +77,7 @@ function SinglePrice({ product, onSaved }) {
           disabled={state === 'saving'}
           aria-label={`Price of ${product.name}`}
           aria-invalid={Boolean(error)}
-          className="h-9 w-full rounded-lg border border-border bg-surface pr-7 pl-10 text-sm font-medium tabular-nums hover:border-border-strong focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none aria-invalid:border-danger"
+          className="h-9 w-full rounded-lg border border-border bg-surface pr-7 pl-10 text-sm font-medium tabular-nums hover:border-border-strong focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none aria-invalid:border-danger xl:pointer-fine:h-8"
         />
         <span className="absolute top-1/2 right-2 -translate-y-1/2" aria-live="polite">
           {state === 'saving' && <LoaderCircle className="size-4 animate-spin text-brand" aria-label="Saving" />}

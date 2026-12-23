@@ -55,7 +55,7 @@ function CategoryRow({ category, parentName, count, canManage, onEdit, onDelete 
         <Link
           to={`/admin/products?category=${category.id}`}
           aria-label={`${count} ${count === 1 ? 'product' : 'products'} in ${category.name}`}
-          className={`inline-block min-w-9 py-2 tabular-nums hover:text-brand hover:underline ${count ? '' : 'text-ink-subtle'}`}
+          className={`inline-block min-w-9 py-2 tabular-nums lg:pointer-fine:py-1 hover:text-brand hover:underline ${count ? '' : 'text-ink-subtle'}`}
         >
           {count}
         </Link>
@@ -173,6 +173,19 @@ export default function AdminCategoriesPage() {
         title="Categories"
         actions={
           <>
+            {categories.length > 0 && (
+              <TextInput
+                type="search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  pages.setPage(1)
+                }}
+                placeholder={`Search ${categories.length} categories`}
+                aria-label="Search categories"
+                className="min-h-11 w-full sm:w-56 lg:w-72"
+              />
+            )}
             <Button variant="secondary" onClick={() => openPanel('import')}>
               Import
             </Button>
@@ -223,20 +236,6 @@ export default function AdminCategoriesPage() {
       <Notice tone="success" className="mb-3">
         {notice}
       </Notice>
-
-      {categories.length > 10 && (
-        <TextInput
-          type="search"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value)
-            pages.setPage(1)
-          }}
-          placeholder={`Search ${categories.length} categories`}
-          aria-label="Search categories"
-          className="mb-3 sm:max-w-xs"
-        />
-      )}
 
       <div>
         {loading && !categories.length ? (

@@ -272,7 +272,7 @@ export default function AdminProductsPage() {
                     </td>
                     <td>
                       <Link to={`/admin/products/${p.id}`} state={listState} className="flex items-center gap-2.5" title={p.name}>
-                        <ProductImage src={p.image_url} alt="" className="size-9 shrink-0 rounded-lg border border-border" />
+                        <ProductImage src={p.image_url} alt="" className="size-8 shrink-0 rounded-md border border-border" />
                         <span className="line-clamp-2 leading-tight wrap-break-word">{p.name}</span>
                       </Link>
                     </td>

@@ -128,6 +128,19 @@ export default function NamedListManager({
         title={title}
         actions={
           <>
+            {items.length > 0 && (
+              <TextInput
+                type="search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  pages.setPage(1)
+                }}
+                placeholder={`Search ${items.length} ${title.toLowerCase()}`}
+                aria-label={`Search ${title.toLowerCase()}`}
+                className="min-h-11 w-full sm:w-56 lg:w-72"
+              />
+            )}
             {importKind && (
               <Button variant="secondary" onClick={() => openPanel('import')}>
                 Import
@@ -174,20 +187,6 @@ export default function NamedListManager({
       <Notice tone="success" className="mb-3">
         {notice}
       </Notice>
-
-      {items.length > 10 && (
-        <TextInput
-          type="search"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value)
-            pages.setPage(1)
-          }}
-          placeholder={`Search ${items.length} ${title.toLowerCase()}`}
-          aria-label={`Search ${title.toLowerCase()}`}
-          className="mb-3 sm:max-w-xs"
-        />
-      )}
 
       <div>
         {loading && !items.length ? (
