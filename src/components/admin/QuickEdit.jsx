@@ -37,7 +37,8 @@ export function PriceEdit({ product, onSaved }) {
   }
 
   return (
-    <div className="w-32">
+    // Wide enough for a 7-digit price at the 16px text touch screens use (index.css).
+    <div className="w-40 xl:w-36">
       <div className="relative">
         <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[11px] font-semibold text-ink-subtle">KES</span>
         <input
@@ -103,7 +104,7 @@ export function StockSwitch({ product, onSaved }) {
         aria-label={`${product.name} in stock`}
         onClick={toggle}
         disabled={saving}
-        className="group flex items-center gap-2 text-xs font-semibold whitespace-nowrap disabled:opacity-60"
+        className="group -my-2 flex items-center gap-2 py-2 text-xs font-semibold whitespace-nowrap disabled:opacity-60"
       >
         <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${on ? 'bg-brand' : 'bg-border-strong'}`}>
           <span className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition ${on ? 'translate-x-4' : ''}`} />

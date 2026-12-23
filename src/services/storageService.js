@@ -12,7 +12,7 @@ export async function uploadProductImage(file) {
 
   if (!supabase) return { url: await blobToDataUrl(blob), path: null }
 
-  const ext = blob.type === 'image/webp' ? 'webp' : file.name.split('.').pop()?.toLowerCase() || 'jpg'
+  const ext = { 'image/webp': 'webp', 'image/png': 'png' }[blob.type] ?? 'jpg'
   const path = `products/${crypto.randomUUID()}.${ext}`
   const bucket = supabase.storage.from(env.storageBucket)
 

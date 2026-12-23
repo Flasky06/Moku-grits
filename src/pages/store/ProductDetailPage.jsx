@@ -101,18 +101,18 @@ function ProductDetailPage({ slug }) {
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-ink-subtle">
           <Link
             to="/"
-            className={`inline-flex shrink-0 items-center gap-1 font-medium hover:underline ${ACCENT.teal.text}`}
+            className={`-my-2 inline-flex shrink-0 items-center gap-1 py-2 font-medium hover:underline ${ACCENT.teal.text}`}
           >
             <Home className="size-3.5" aria-hidden="true" /> Shop
           </Link>
           {categoryPath(categories, product.category_id).map((c, i, path) => {
             const accent = accentAt(i + 1)
             return (
-              <span key={c.id} className={`flex min-w-0 items-center gap-1.5 ${i < path.length - 1 ? 'hidden sm:flex' : ''}`}>
+              <span key={c.id} className={`flex shrink-0 items-center gap-1.5 ${i < path.length - 1 ? 'hidden sm:flex' : ''}`}>
                 <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
                 <Link
                   to={`/?category=${c.slug}`}
-                  className={`truncate font-medium hover:underline ${accent.text}`}
+                  className={`-my-2 max-w-[45vw] truncate py-2 font-medium hover:underline sm:max-w-56 ${accent.text}`}
                 >
                   {c.name}
                 </Link>
@@ -276,7 +276,7 @@ function ProductDetailPage({ slug }) {
             <div className="mb-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <h2 className="text-xl font-bold tracking-tight">More in {category?.name ?? 'this category'}</h2>
               {category && (
-                <Link to={`/?category=${category.slug}`} className="inline-flex items-center gap-0.5 text-sm font-semibold text-brand hover:underline">
+                <Link to={`/?category=${category.slug}`} className="-my-2 inline-flex items-center gap-0.5 py-2 text-sm font-semibold text-brand hover:underline">
                   View all <ChevronRight className="size-4" aria-hidden="true" />
                 </Link>
               )}

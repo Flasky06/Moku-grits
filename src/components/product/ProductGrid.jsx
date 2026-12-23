@@ -4,7 +4,7 @@ const columns = {
   // Used for short rows (e.g. 5 related products on the product page).
   default: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5',
   // Shop grid: column counts divide the page sizes (12/24/48) so rows end evenly.
-  sidebar: 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6',
+  sidebar: 'grid-cols-2 sm:grid-cols-3 min-[75rem]:grid-cols-4 2xl:grid-cols-6',
 }
 
 const gridClass = (layout) => `grid gap-3 sm:gap-4 ${columns[layout]}`

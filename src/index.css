@@ -80,8 +80,8 @@
 }
 
 /* iOS Safari zooms the page when a field under 16px gets focus. Unlayered so it
-   wins over text-sm utilities, and only on phone widths. */
-@media (max-width: 639px) {
+   wins over text-sm utilities, and only on phones and touch screens (iPads too). */
+@media (max-width: 639px), (pointer: coarse) {
   input,
   select,
   textarea {

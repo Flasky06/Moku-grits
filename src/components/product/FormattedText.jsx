@@ -10,7 +10,10 @@
 
 // Split after . ! or ? when the next sentence starts with a capital or a digit
 // (so "e.g. this" and "2.5mm" stay whole).
-const SENTENCE_END = /(?<=[.!?])\s+(?=[A-Z0-9"“(])/
+// Written without a lookbehind, (?<=…): iPhones before iOS 16.4 can't read one, and
+// a single unreadable pattern stops the whole site from loading.
+const SENTENCE_END = /([.!?])\s+(?=[A-Z0-9"“(])/g
+const splitSentences = (text) => text.replace(SENTENCE_END, '$1\n').split('\n')
 const LONG_PARAGRAPH = 320 // characters
 const TARGET_LENGTH = 220 // aim for paragraphs about this long
 
@@ -23,7 +26,7 @@ function splitLongParagraph(line) {
   if (line.length <= LONG_PARAGRAPH) return [line]
   const chunks = []
   let current = ''
-  for (const sentence of line.split(SENTENCE_END)) {
+  for (const sentence of splitSentences(line)) {
     current = current ? `${current} ${sentence}` : sentence
     if (current.length >= TARGET_LENGTH) {
       chunks.push(current)
@@ -91,7 +94,7 @@ export default function FormattedText({ text, lead = false, className = '' }) {
   // Keep the lead-in to one sentence: split it off a long first paragraph.
   const first = blocks[0]
   if (lead && first?.type === 'paragraph' && first.lines.length === 1 && first.lines[0].length > 160) {
-    const [opening, ...rest] = first.lines[0].split(SENTENCE_END)
+    const [opening, ...rest] = splitSentences(first.lines[0])
     if (rest.length) blocks.splice(0, 1, { type: 'paragraph', lines: [opening] }, { type: 'paragraph', lines: [rest.join(' ')] })
   }
 

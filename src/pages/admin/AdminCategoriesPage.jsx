@@ -73,7 +73,7 @@ function CategoryRow({ category, count, depth, groups, canMove, canManage, onSav
     <div className={`flex items-center gap-3 px-4 py-3 sm:px-5 ${depth ? 'pl-8 sm:pl-12' : 'bg-surface-muted/60'}`}>
       <div className="min-w-0 flex-1">
         <p className={`truncate ${depth ? 'text-sm' : 'font-semibold'}`}>{category.name}</p>
-        <Link to={`/admin/products?category=${category.id}`} className="text-xs text-ink-subtle hover:text-brand">
+        <Link to={`/admin/products?category=${category.id}`} className="-my-2 inline-block py-2 text-xs text-ink-subtle hover:text-brand">
           {count} {count === 1 ? 'product' : 'products'}
         </Link>
       </div>
