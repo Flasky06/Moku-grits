@@ -257,7 +257,7 @@ export default function CataloguePage() {
           className="lg:hidden"
           footer={
             <button type="button" onClick={() => setFiltersOpen(false)} className="h-12 w-full rounded-xl bg-brand font-semibold text-white hover:bg-brand-hover">
-              Show {filtered.length} {filtered.length === 1 ? 'result' : 'results'}
+              Show products
             </button>
           }
         >
