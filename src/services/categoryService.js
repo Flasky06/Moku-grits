@@ -33,6 +33,20 @@ export function getCategories() {
   return cachedCategories
 }
 
+// Ids of categories that have at least one product customers can see. Reads one product id
+// per category, so it stays small however many products there are.
+export async function getFilledCategoryIds() {
+  if (!supabase) return [...new Set(mockStore.products.filter((p) => p.status === 'active').map((p) => p.category_id))]
+
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select('id, products!inner(id)')
+    .eq('products.status', 'active')
+    .limit(1, { referencedTable: 'products' })
+  if (error) throw error
+  return data.map((c) => c.id)
+}
+
 export async function getCategoryBySlug(slug) {
   if (!supabase) return mockStore.categories.find((c) => c.slug === slug) ?? null
 

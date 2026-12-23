@@ -197,7 +197,7 @@ export default function AdminProductsPage() {
         </div>
         <Select value={categoryId} onChange={(e) => setParam('category', e.target.value)} className="h-13 sm:w-52" aria-label="Filter by category">
           <option value="">All categories</option>
-          <CategoryOptions categories={categories} />
+          <CategoryOptions categories={categories} filter />
           <option value="none">Uncategorised</option>
         </Select>
       </div>

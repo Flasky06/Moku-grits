@@ -8,8 +8,8 @@ import Drawer from '@/components/ui/Drawer'
 import Logo from '@/components/ui/Logo'
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon'
 import { storeInfo } from '@/config/store'
-import { useCategories, useProducts } from '@/hooks/useCatalogue'
-import { buildCategoryTree, findBySlug, topLevel } from '@/utils/categories'
+import { useCategories, useFilledCategoryIds, useProducts } from '@/hooks/useCatalogue'
+import { buildCategoryTree, findBySlug, topLevel, withDescendants } from '@/utils/categories'
 import { accentAt } from '@/utils/accents'
 import { generalEnquiryLink } from '@/utils/whatsapp'
 
@@ -102,10 +102,13 @@ function CategoryNav() {
   const { categories } = useCategories()
   const { pathname } = useLocation()
   const [params] = useSearchParams()
-  // The row shows groups; browsing a subcategory highlights its group.
-  const groups = topLevel(categories)
   const selected = pathname === '/' ? findBySlug(categories, params.get('category') ?? '') : null
   const current = pathname !== '/' ? null : !selected ? '' : selected.parent_id ? categories.find((c) => c.id === selected.parent_id)?.slug : selected.slug
+  // The row shows groups; browsing a subcategory highlights its group. Groups with no products
+  // are left out, except the one being browsed. If that check fails, all of them show.
+  const { filledIds, loading } = useFilledCategoryIds()
+  const hasProducts = (group) => !filledIds || withDescendants(categories, group.id).some((id) => filledIds.includes(id))
+  const groups = loading ? [] : topLevel(categories).filter((g) => g.slug === current || hasProducts(g))
   const scrollerRef = useRef(null)
   const [edges, setEdges] = useState({ left: false, right: false })
   const [width, setWidth] = useState(0)
@@ -135,12 +138,14 @@ function CategoryNav() {
   useEffect(() => {
     const el = scrollerRef.current
     const active = el?.querySelector('[aria-current="page"]')
-    if (!el || !active || !width) return
-    const start = active.offsetLeft - el.offsetLeft
-    const fullyVisible = start >= el.scrollLeft && start + active.offsetWidth <= el.scrollLeft + width
-    if (!fullyVisible) el.scrollLeft = start - (width - active.offsetWidth) / 2
+    if (!el || !width) return
+    if (active) {
+      const start = active.offsetLeft - el.offsetLeft
+      const fullyVisible = start >= el.scrollLeft && start + active.offsetWidth <= el.scrollLeft + width
+      if (!fullyVisible) el.scrollLeft = start - (width - active.offsetWidth) / 2
+    }
     updateEdges()
-  }, [current, categories.length, width, updateEdges])
+  }, [current, groups.length, width, updateEdges])
 
   // Inside a category the row stays still, so the highlighted one stays in view.
   useSlowDrift(scrollerRef, !current)

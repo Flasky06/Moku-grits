@@ -49,6 +49,7 @@ export default function HeaderSearch({ className = '' }) {
         if (value) {
           p.set('q', value)
           p.delete('category')
+          p.delete('type')
         } else {
           p.delete('q')
         }

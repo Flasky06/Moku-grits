@@ -1,12 +1,18 @@
 import { useAsync } from '@/hooks/useAsync'
 import { getBrands } from '@/services/brandService'
-import { getCategories } from '@/services/categoryService'
+import { getCategories, getFilledCategoryIds } from '@/services/categoryService'
 import { getColors } from '@/services/colorService'
 import { getAllProducts, getProductById, getProductBySlug, getProducts } from '@/services/productService'
 
 export function useCategories() {
   const { data, ...rest } = useAsync(getCategories, [])
   return { categories: data ?? [], ...rest }
+}
+
+// Categories with products in them: null while loading, and if the check fails.
+export function useFilledCategoryIds() {
+  const { data, loading } = useAsync(getFilledCategoryIds, [])
+  return { filledIds: data, loading }
 }
 
 export function useBrands() {

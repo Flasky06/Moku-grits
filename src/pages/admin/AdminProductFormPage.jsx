@@ -10,6 +10,7 @@ import CategoryOptions from '@/components/ui/CategoryOptions'
 import EmptyState from '@/components/ui/EmptyState'
 import { env } from '@/config/env'
 import { useAuth } from '@/context/AuthContext'
+import { categoryHint } from '@/utils/categories'
 import { useBrands, useCategories, useColors, useProductById } from '@/hooks/useCatalogue'
 import { createProduct, updateProduct } from '@/services/productService'
 import { deleteProductImage } from '@/services/storageService'
@@ -447,7 +448,7 @@ function ProductForm({ product }) {
             </Field>
             <DescriptionField value={form.description} onChange={set('description')} />
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Category" htmlFor="category">
+              <Field label="Category" htmlFor="category" hint={categoryHint(categories, form.category_id)}>
                 <Select id="category" {...bind('category_id')}>
                   <option value="">Uncategorised</option>
                   <CategoryOptions categories={categories} />

@@ -1,7 +1,7 @@
 // Pure helpers for the shop page: filtering, counts and pagination.
 // The service returns the searched + sorted list; these narrow it down.
 
-export const PAGE_SIZES = [12, 24, 48]
+export const PAGE_SIZE = 12
 
 export const discountPercent = (p) =>
   p.compare_at_price > p.price ? Math.round(((p.compare_at_price - p.price) / p.compare_at_price) * 100) : 0
@@ -24,7 +24,7 @@ export function filterCatalogue(products, { categoryIds = [], min, max, brands =
   )
 }
 
-// Distinct brands with product counts, alphabetical: [{ name, count }].
+// Distinct brands with product counts, alphabetical with "Generic" last: [{ name, count }].
 export function brandList(products) {
   const byKey = new Map()
   for (const p of products) {
@@ -34,7 +34,8 @@ export function brandList(products) {
     entry.count++
     byKey.set(key, entry)
   }
-  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name))
+  const isGeneric = (b) => brandKey(b.name) === 'generic'
+  return [...byKey.values()].sort((a, b) => isGeneric(a) - isGeneric(b) || a.name.localeCompare(b.name))
 }
 
 // Slider range: cheapest to dearest price, rounded outward to a tidy step.
@@ -47,7 +48,8 @@ export function priceBounds(products) {
   return { min: Math.floor(lo / step) * step, max: Math.ceil(hi / step) * step }
 }
 
-export function parseBrands(value) {
+// Comma-separated values in the address, e.g. ?brand=Amaya,Anker or ?type=power-banks.
+export function parseList(value) {
   return (value ?? '').split(',').map((b) => b.trim()).filter(Boolean)
 }
 

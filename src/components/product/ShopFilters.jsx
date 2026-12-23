@@ -5,15 +5,43 @@ import PriceRangeSlider from '@/components/product/PriceRangeSlider'
 const BRANDS_VISIBLE = 8
 const BRAND_SEARCH_FROM = 10
 
-function Block({ title, action, children }) {
+function Block({ title, action, className = '', children }) {
   return (
-    <section className="border-b border-border pb-6 last:border-0">
+    <section className={`border-b border-border pb-6 last:border-0 ${className}`}>
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-semibold">{title}</h2>
         {action}
       </div>
       {children}
     </section>
+  )
+}
+
+function CheckRow({ name, count, checked, onToggle }) {
+  return (
+    <li>
+      <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">
+        <input type="checkbox" checked={checked} onChange={onToggle} className="peer sr-only" />
+        <span
+          className={`flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border transition peer-focus-visible:ring-2 peer-focus-visible:ring-brand/30 ${
+            checked ? 'border-brand bg-brand text-white' : 'border-border-strong bg-surface'
+          }`}
+          aria-hidden="true"
+        >
+          {checked && <Check className="size-3" strokeWidth={3} />}
+        </span>
+        <span className={`flex-1 ${checked ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{name}</span>
+        <span className="text-xs text-ink-subtle tabular-nums">{count}</span>
+      </label>
+    </li>
+  )
+}
+
+function ClearButton({ onClick }) {
+  return (
+    <button type="button" onClick={onClick} className="text-xs font-semibold text-ink-muted hover:text-ink">
+      Clear
+    </button>
   )
 }
 
@@ -53,26 +81,9 @@ function BrandFilter({ brands, selected, onChange }) {
         <p className="px-2 py-2 text-sm text-ink-subtle">No brand matches “{query}”.</p>
       ) : (
         <ul className="space-y-0.5">
-          {visible.map((b) => {
-            const checked = isSelected(b.name)
-            return (
-              <li key={b.name}>
-                <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-surface-muted">
-                  <input type="checkbox" checked={checked} onChange={() => toggle(b.name)} className="peer sr-only" />
-                  <span
-                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border transition peer-focus-visible:ring-2 peer-focus-visible:ring-brand/30 ${
-                      checked ? 'border-brand bg-brand text-white' : 'border-border-strong bg-surface'
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {checked && <Check className="size-3" strokeWidth={3} />}
-                  </span>
-                  <span className={`flex-1 ${checked ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{b.name}</span>
-                  <span className="text-xs text-ink-subtle tabular-nums">{b.count}</span>
-                </label>
-              </li>
-            )
-          })}
+          {visible.map((b) => (
+            <CheckRow key={b.name} name={b.name} count={b.count} checked={isSelected(b.name)} onToggle={() => toggle(b.name)} />
+          ))}
         </ul>
       )}
 
@@ -85,12 +96,26 @@ function BrandFilter({ brands, selected, onChange }) {
   )
 }
 
-// Sidebar on desktop, drawer content on mobile: price slider and brands.
-// `priceBounds` is the cheapest–dearest price of the products the slider can narrow.
-export default function ShopFilters({ brands, selectedBrands, onBrands, min, max, priceBounds, onPrice }) {
+// Left side on computers, drawer content on phones and tablets.
+// `types`: what products are, [{ slug, name, count }]; empty inside a category, which lists its
+// subcategories instead. `priceBounds` is the cheapest–dearest price the slider can narrow.
+// Brands show here on phones only; wider screens have them in a list above the products.
+export default function ShopFilters({ types, selectedTypes, onTypes, brands, selectedBrands, onBrands, min, max, priceBounds, onPrice }) {
+  const toggleType = (slug) => onTypes(selectedTypes.includes(slug) ? selectedTypes.filter((s) => s !== slug) : [...selectedTypes, slug])
+
   return (
     <div className="space-y-6">
-      <Block title="Filter by price">
+      {types.length > 0 && (
+        <Block title="Product type" action={selectedTypes.length > 0 && <ClearButton onClick={() => onTypes([])} />}>
+          <ul className="space-y-0.5">
+            {types.map((t) => (
+              <CheckRow key={t.slug} name={t.name} count={t.count} checked={selectedTypes.includes(t.slug)} onToggle={() => toggleType(t.slug)} />
+            ))}
+          </ul>
+        </Block>
+      )}
+
+      <Block title="Filter by price" className="sm:border-0">
         <PriceRangeSlider
           bounds={priceBounds}
           value={{ min, max }}
@@ -98,18 +123,11 @@ export default function ShopFilters({ brands, selectedBrands, onBrands, min, max
         />
       </Block>
 
-      <Block
-        title="Brands"
-        action={
-          selectedBrands.length > 0 && (
-            <button type="button" onClick={() => onBrands([])} className="text-xs font-semibold text-ink-muted hover:text-ink">
-              Clear
-            </button>
-          )
-        }
-      >
-        <BrandFilter brands={brands} selected={selectedBrands} onChange={onBrands} />
-      </Block>
+      <div className="sm:hidden">
+        <Block title="Brands" action={selectedBrands.length > 0 && <ClearButton onClick={() => onBrands([])} />}>
+          <BrandFilter brands={brands} selected={selectedBrands} onChange={onBrands} />
+        </Block>
+      </div>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { Field, Select, TextArea, TextInput } from '@/components/admin/FormControls'
 import CategoryOptions from '@/components/ui/CategoryOptions'
+import { categoryHint } from '@/utils/categories'
 
 // Stands for a colour from the file that isn't in the shop, so its <select> can show it.
 const UNKNOWN = '?'
@@ -33,7 +34,7 @@ export default function ImportRowEditor({ row, brands, categories, colors, onCha
           ))}
         </Select>
       </Field>
-      <Field label="Category" htmlFor={id('category_id')} error={errors.category_id}>
+      <Field label="Category" htmlFor={id('category_id')} error={errors.category_id} hint={categoryHint(categories, row.category_id)}>
         <Select {...text('category_id')}>
           <option value="">Choose a category</option>
           <CategoryOptions categories={categories} />

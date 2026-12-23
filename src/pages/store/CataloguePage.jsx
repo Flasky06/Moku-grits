@@ -12,8 +12,8 @@ import Pagination from '@/components/ui/Pagination'
 import { useCategories, useProducts } from '@/hooks/useCatalogue'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { SORT_OPTIONS } from '@/services/productService'
-import { brandList, filterCatalogue, PAGE_SIZES, paginate, parseBrands, parsePrice, priceBounds } from '@/utils/catalogue'
-import { childrenOf, findBySlug, withDescendants } from '@/utils/categories'
+import { brandList, filterCatalogue, PAGE_SIZE, paginate, parseList, parsePrice, priceBounds } from '@/utils/catalogue'
+import { childrenOf, findBySlug, productTypes, withDescendants } from '@/utils/categories'
 import { formatPrice } from '@/utils/format'
 
 const selectClass =
@@ -38,8 +38,7 @@ export default function CataloguePage() {
   const sort = params.get('sort') ?? 'featured'
   const min = parsePrice(params.get('min'))
   const max = parsePrice(params.get('max'))
-  const selectedBrands = parseBrands(params.get('brand'))
-  const perPage = PAGE_SIZES.includes(Number(params.get('per'))) ? Number(params.get('per')) : PAGE_SIZES[0]
+  const selectedBrands = parseList(params.get('brand'))
   const page = Number(params.get('page')) || 1
   const [filtersOpen, setFiltersOpen] = useState(false)
 
@@ -49,7 +48,11 @@ export default function CataloguePage() {
 
   const category = findBySlug(categories, categorySlug)
   // A group shows its own products plus everything in its subcategories.
-  const categoryIds = withDescendants(categories, category?.id)
+  // Outside a category, the ticked product types decide instead.
+  const allTypes = categorySlug ? [] : productTypes(categories)
+  const typeSlugs = parseList(params.get('type'))
+  const selectedTypes = allTypes.filter((t) => typeSlugs.includes(t.slug))
+  const categoryIds = category ? withDescendants(categories, category.id) : selectedTypes.map((t) => t.id)
   const group = category?.parent_id ? categories.find((c) => c.id === category.parent_id) : category
   const categoryNames = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c.name])), [categories])
   const productCounts = useMemo(() => {
@@ -57,12 +60,21 @@ export default function CataloguePage() {
     for (const p of products) counts[p.category_id] = (counts[p.category_id] ?? 0) + 1
     return counts
   }, [products])
+  // Type counts reflect the price and brand, but not the type selection itself.
+  const typeMatches = filterCatalogue(products, { min, max, brands: selectedBrands })
+  const types = allTypes
+    .map((t) => ({ ...t, count: typeMatches.filter((p) => p.category_id === t.id).length }))
+    .filter((t) => t.count || selectedTypes.some((s) => s.id === t.id))
   // Brand counts reflect the current category and price, but not the brand selection itself.
   const brands = brandList(filterCatalogue(products, { categoryIds, min, max }))
+  const brandChoice =
+    selectedBrands.length === 1
+      ? (brands.find((b) => b.name.toLowerCase() === selectedBrands[0].toLowerCase())?.name ?? selectedBrands[0])
+      : selectedBrands.join(',')
   // Slider range ignores the price filter itself, so the handles can always be widened again.
   const bounds = priceBounds(filterCatalogue(products, { categoryIds, brands: selectedBrands }))
   const filtered = filterCatalogue(products, { categoryIds, min, max, brands: selectedBrands })
-  const pageData = paginate(filtered, page, perPage)
+  const pageData = paginate(filtered, page, PAGE_SIZE)
 
   function update(next, { keepPage = false } = {}) {
     setParams(
@@ -87,6 +99,9 @@ export default function CataloguePage() {
 
   const filters = (
     <ShopFilters
+      types={types}
+      selectedTypes={selectedTypes.map((t) => t.slug)}
+      onTypes={(list) => update({ type: list.join(',') })}
       brands={brands}
       selectedBrands={selectedBrands}
       onBrands={(list) => update({ brand: list.join(',') })}
@@ -98,10 +113,10 @@ export default function CataloguePage() {
   )
 
   const title = category?.name ?? (query ? `Results for “${query}”` : 'Shop')
-  const hasFilters = query || category || selectedBrands.length || min != null || max != null
-  const waitingForCategories = categorySlug && !categories.length
+  const hasFilters = query || category || selectedTypes.length || selectedBrands.length || min != null || max != null
+  const waitingForCategories = (categorySlug || typeSlugs.length) && !categories.length
   // The home page and each category are worth indexing; searches and filtered views aren't.
-  const indexable = !query && !selectedBrands.length && min == null && max == null && (!categorySlug || category)
+  const indexable = !query && !selectedTypes.length && !selectedBrands.length && min == null && max == null && (!categorySlug || category)
 
   return (
     <Container className="py-6 sm:py-8">
@@ -139,7 +154,7 @@ export default function CataloguePage() {
             >
               <SlidersHorizontal className="size-4" /> Filters
             </button>
-            <p className="hidden text-sm text-ink-muted sm:block">
+            <p className="hidden text-sm text-ink-muted md:block">
               {loading ? 'Loading…' : filtered.length ? `Showing ${pageData.from}–${pageData.to} of ${filtered.length} results` : 'No results'}
             </p>
             <div className="ml-auto flex items-center gap-2">
@@ -153,16 +168,28 @@ export default function CataloguePage() {
                   ))}
                 </select>
               </label>
-              <label className="hidden items-center gap-2 text-sm text-ink-muted sm:flex">
-                <span className="hidden md:inline">Show</span>
-                <select value={perPage} onChange={(e) => update({ per: Number(e.target.value) === PAGE_SIZES[0] ? null : e.target.value })} className={selectClass} aria-label="Products per page">
-                  {PAGE_SIZES.map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {(brands.length > 1 || selectedBrands.length > 0) && (
+                <label className="hidden items-center gap-2 text-sm text-ink-muted sm:flex">
+                  <span className="hidden md:inline">Brand</span>
+                  <select
+                    value={brandChoice}
+                    onChange={(e) => update({ brand: e.target.value })}
+                    className={`${selectClass} max-w-44`}
+                    aria-label="Filter by brand"
+                  >
+                    <option value="">All brands</option>
+                    {/* Several brands (ticked on a phone or from a shared link), or one with no matches now. */}
+                    {brandChoice && !brands.some((b) => b.name === brandChoice) && (
+                      <option value={brandChoice}>{selectedBrands.length > 1 ? `${selectedBrands.length} brands` : brandChoice}</option>
+                    )}
+                    {brands.map((b) => (
+                      <option key={b.name} value={b.name}>
+                        {b.name} ({b.count})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </div>
           </div>
 
@@ -170,6 +197,11 @@ export default function CataloguePage() {
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {query && <FilterTag onRemove={() => update({ q: null })}>Search: {query}</FilterTag>}
               {category && <FilterTag onRemove={() => update({ category: null })}>{category.name}</FilterTag>}
+              {selectedTypes.map((t) => (
+                <FilterTag key={t.id} onRemove={() => update({ type: selectedTypes.filter((x) => x.id !== t.id).map((x) => x.slug).join(',') })}>
+                  {t.name}
+                </FilterTag>
+              ))}
               {selectedBrands.map((b) => (
                 <FilterTag key={b} onRemove={() => update({ brand: selectedBrands.filter((x) => x !== b).join(',') })}>
                   {b}
