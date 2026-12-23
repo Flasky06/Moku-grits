@@ -115,13 +115,12 @@ export default function ShopFilters({ types, selectedTypes, onTypes, brands, sel
       {children}
 
       {types.length > 0 && (
-        <Block title="Product type" action={selectedTypes.length > 0 && <ClearButton onClick={() => onTypes([])} />}>
-          <ul className="space-y-0.5">
-            {types.map((t) => (
-              <CheckRow key={t.slug} name={t.name} checked={selectedTypes.includes(t.slug)} onToggle={() => toggleType(t.slug)} />
-            ))}
-          </ul>
-        </Block>
+        // No visible title: the names speak for themselves. Ticks are cleared from the tags above the products.
+        <ul aria-label="Product type" className="space-y-0.5">
+          {types.map((t) => (
+            <CheckRow key={t.slug} name={t.name} checked={selectedTypes.includes(t.slug)} onToggle={() => toggleType(t.slug)} />
+          ))}
+        </ul>
       )}
 
       <div className="sm:hidden">
