@@ -18,7 +18,7 @@ function Row({ number, item, count, canManage, onEdit, onDelete }) {
   return (
     <tr className="hover:bg-surface-muted/60">
       <td className="text-center text-ink-subtle tabular-nums">{number}</td>
-      <td className="font-medium wrap-break-word">{item.name}</td>
+      <td className="wrap-break-word">{item.name}</td>
       <td className={`tabular-nums ${count ? '' : 'text-ink-subtle'}`}>{count}</td>
       {canManage && (
         <td className="px-1">

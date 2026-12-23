@@ -230,7 +230,7 @@ export default function AdminUsersPage() {
                               {(m.full_name || m.username)[0].toUpperCase()}
                             </span>
                             <span className="min-w-0">
-                              <span className="block truncate font-semibold">
+                              <span className="block truncate font-medium">
                                 {m.full_name || m.username}
                                 {isSelf && <span className="ml-1.5 font-normal text-ink-subtle">(you)</span>}
                               </span>

@@ -17,7 +17,7 @@ export function PriceEdit({ product, onSaved }) {
   const count = optionsOf(product).length
   if (!count) return <SinglePrice product={product} onSaved={onSaved} />
   return (
-    <Link to={`/admin/products/${product.id}`} state={{ list: search.slice(1) }} className="block w-40 py-1.5 text-sm font-semibold tabular-nums hover:text-brand xl:w-32 xl:py-0 xl:leading-tight">
+    <Link to={`/admin/products/${product.id}`} state={{ list: search.slice(1) }} className="block w-40 py-1.5 text-sm font-medium tabular-nums hover:text-brand xl:w-32 xl:py-0 xl:leading-tight">
       {priceText(product)}
       <span className="block text-xs font-normal text-ink-subtle">{count} options · Edit</span>
     </Link>
@@ -77,7 +77,7 @@ function SinglePrice({ product, onSaved }) {
           disabled={state === 'saving'}
           aria-label={`Price of ${product.name}`}
           aria-invalid={Boolean(error)}
-          className="h-9 w-full rounded-lg border border-border bg-surface pr-7 pl-10 text-sm font-semibold tabular-nums hover:border-border-strong focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none aria-invalid:border-danger"
+          className="h-9 w-full rounded-lg border border-border bg-surface pr-7 pl-10 text-sm font-medium tabular-nums hover:border-border-strong focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none aria-invalid:border-danger"
         />
         <span className="absolute top-1/2 right-2 -translate-y-1/2" aria-live="polite">
           {state === 'saving' && <LoaderCircle className="size-4 animate-spin text-brand" aria-label="Saving" />}
@@ -126,7 +126,7 @@ export function StockSwitch({ product, onSaved }) {
         aria-label={`${product.name} in stock`}
         onClick={toggle}
         disabled={saving}
-        className="group -my-2 flex items-center gap-2 py-2 text-xs font-semibold whitespace-nowrap disabled:opacity-60"
+        className="group -my-2 flex items-center gap-2 py-2 text-xs font-medium whitespace-nowrap disabled:opacity-60"
       >
         <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${on ? 'bg-brand' : 'bg-border-strong'}`}>
           <span className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition ${on ? 'translate-x-4' : ''}`} />

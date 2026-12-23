@@ -41,11 +41,11 @@ function ParentSelect({ id, groups, value, onChange, excludeId, className = '' }
 function CategoryRow({ category, parentName, count, canManage, onEdit, onDelete }) {
   return (
     <tr className="hover:bg-surface-muted/60">
-      <td className="font-medium wrap-break-word">
+      <td className="wrap-break-word">
         <span className="max-sm:hidden">{parentName ?? category.name}</span>
         <span className="sm:hidden">
           {category.name}
-          {parentName && <span className="block text-xs font-normal text-ink-subtle">{parentName}</span>}
+          {parentName && <span className="block text-xs text-ink-subtle">{parentName}</span>}
         </span>
       </td>
       <td className="hidden wrap-break-word sm:table-cell">
@@ -75,6 +75,7 @@ export default function AdminCategoriesPage() {
   const { products } = useAllProducts()
   const [newName, setNewName] = useState('')
   const [newParent, setNewParent] = useState('')
+  const [search, setSearch] = useState('')
   const [pendingDelete, setPendingDelete] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -84,7 +85,10 @@ export default function AdminCategoriesPage() {
   const tree = buildCategoryTree(categories)
   const groups = topLevel(categories)
   const rows = tree.flatMap((group) => [{ category: group }, ...group.children.map((c) => ({ category: c, parentName: group.name }))])
-  const pages = useTablePages(rows)
+  // Searching a main category's name also finds its subcategories.
+  const term = search.trim().toLowerCase()
+  const visible = term ? rows.filter((r) => `${r.category.name}\n${r.parentName ?? ''}`.toLowerCase().includes(term)) : rows
+  const pages = useTablePages(visible)
 
   // Group counts include their subcategories' products.
   const counts = useMemo(() => {
@@ -145,6 +149,7 @@ export default function AdminCategoriesPage() {
     const values = { name: newName, parent_id: newParent || null }
     if (await run(() => (editing ? updateCategory(editing.id, values) : createCategory(values)))) {
       closeForm()
+      if (!editing) setSearch('')
       pages.reveal(({ category: c }) => c.name === name && (c.parent_id ?? null) === values.parent_id)
       setNotice(`“${name}” ${editing ? 'saved' : 'added'}.`)
     }
@@ -219,11 +224,27 @@ export default function AdminCategoriesPage() {
         {notice}
       </Notice>
 
+      {categories.length > 10 && (
+        <TextInput
+          type="search"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value)
+            pages.setPage(1)
+          }}
+          placeholder={`Search ${categories.length} categories`}
+          aria-label="Search categories"
+          className="mb-3 sm:max-w-xs"
+        />
+      )}
+
       <div>
         {loading && !categories.length ? (
           <TableSkeleton columns={3} />
         ) : tree.length === 0 ? (
           <EmptyState icon={FolderTree} title="No categories yet" description="Add a group first, then subcategories inside it." />
+        ) : visible.length === 0 ? (
+          <p className="py-10 text-center text-sm text-ink-subtle">Nothing matches “{search.trim()}”.</p>
         ) : (
           <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
             <table className="data-table">

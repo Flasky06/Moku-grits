@@ -263,7 +263,7 @@ export default function AdminProductsPage() {
                     <td>
                       <Link to={`/admin/products/${p.id}`} state={listState} className="flex items-center gap-2.5" title={p.name}>
                         <ProductImage src={p.image_url} alt="" className="size-9 shrink-0 rounded-lg border border-border" />
-                        <span className="truncate font-semibold">{p.name}</span>
+                        <span className="truncate">{p.name}</span>
                       </Link>
                     </td>
                     <td className={`truncate ${categoryName[p.category_id] ? 'text-ink-muted' : 'text-danger'}`} title={categoryName[p.category_id]}>
@@ -296,7 +296,7 @@ export default function AdminProductsPage() {
                       <ProductImage src={p.image_url} alt="" className="size-14 rounded-xl border border-border" />
                     </Link>
                     <div className="min-w-0 flex-1">
-                      <Link to={`/admin/products/${p.id}`} state={listState} className="line-clamp-2 text-sm font-semibold">
+                      <Link to={`/admin/products/${p.id}`} state={listState} className="line-clamp-2 text-sm font-medium">
                         {p.position != null && <span className="mr-1.5 text-ink-subtle tabular-nums">#{p.position}</span>}
                         {p.name}
                       </Link>

@@ -1,4 +1,3 @@
-import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Container from '@/components/ui/Container'
 import OpenStatus from '@/components/layout/OpenStatus'
@@ -21,41 +20,6 @@ const ABOUT_LINKS = [
   { to: '/how-to-order', label: 'How to order' },
   { to: '/contact', label: 'Contact us' },
 ]
-
-// A column that is a list of links. On phones it folds under its title (tap + / −)
-// so the footer stays short; from large screens up it's always open.
-function LinkColumn({ title, links }) {
-  const [open, setOpen] = useState(false)
-  const id = useId()
-  return (
-    <nav aria-label={title} className="border-b border-white/15 lg:border-0">
-      <h2 className={titleClass}>
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          aria-controls={id}
-          className="flex w-full items-center justify-between py-4 text-left lg:hidden"
-        >
-          {title}
-          <span className="text-xl leading-none font-normal" aria-hidden="true">
-            {open ? '−' : '+'}
-          </span>
-        </button>
-        <span className="hidden lg:block">{title}</span>
-      </h2>
-      <ul id={id} className={`space-y-3 pb-5 lg:mt-5 lg:block lg:pb-0 ${open ? 'block' : 'hidden'}`}>
-        {links.map(({ to, label }) => (
-          <li key={to}>
-            <Link to={to} className={linkClass}>
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
-}
 
 export default function SiteFooter() {
   return (
@@ -136,10 +100,20 @@ export default function SiteFooter() {
           </div>
         </section>
 
-        {/* About folds on phones */}
-        <div className="border-t border-white/15 sm:col-span-2 lg:col-span-1 lg:contents lg:border-0">
-          <LinkColumn title={`About ${storeInfo.name}`} links={ABOUT_LINKS} />
-        </div>
+        <nav aria-labelledby="footer-about">
+          <h2 id="footer-about" className={titleClass}>
+            About {storeInfo.name}
+          </h2>
+          <ul className="mt-4 space-y-1">
+            {ABOUT_LINKS.map(({ to, label }) => (
+              <li key={to}>
+                <Link to={to} className={`inline-block py-1 ${linkClass}`}>
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </Container>
 
       {/* Extra space on phones, so the WhatsApp button never covers this line. */}

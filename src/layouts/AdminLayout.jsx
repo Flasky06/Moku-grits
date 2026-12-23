@@ -27,20 +27,19 @@ const rowClass = 'block rounded-lg px-3 py-2.5 text-sm font-medium transition lg
 function Sidebar({ onNavigate, inDrawer = false }) {
   const { profile, role, signOut } = useAuth()
   const displayName = profile?.full_name || profile?.username
-  const initial = (displayName ?? 'A')[0].toUpperCase()
 
   return (
     <div className="flex h-full flex-col">
       {!inDrawer && (
         <>
           <div className="brand-stripe h-1 shrink-0" aria-hidden="true" />
-          <Link to="/admin" onClick={onNavigate} className="flex h-16 shrink-0 items-center border-b border-border px-6">
-            <Logo className="h-10" />
+          <Link to="/admin" onClick={onNavigate} className="flex h-16 shrink-0 items-center border-b border-border px-4">
+            <Logo className="h-9" />
           </Link>
         </>
       )}
 
-      <nav className="flex-1 space-y-0.5 overflow-y-auto p-3" aria-label="Admin">
+      <nav className="flex-1 space-y-0.5 overflow-y-auto p-2" aria-label="Admin">
         {navItems
           .filter((item) => item.roles.includes(role))
           .map(({ to, label, end }) => (
@@ -62,7 +61,14 @@ function Sidebar({ onNavigate, inDrawer = false }) {
           ))}
       </nav>
 
-      <div className="space-y-2 border-t border-border p-3">
+      <div className="space-y-0.5 border-t border-border p-2">
+        <p className="px-3 py-2">
+          <span className="block truncate text-sm font-medium">{displayName}</span>
+          <span className="block truncate text-xs text-ink-subtle">
+            {ROLES[role]?.label}
+            {!isSupabaseConfigured && ' · Demo'}
+          </span>
+        </p>
         <a
           href="/"
           target="_blank"
@@ -71,25 +77,9 @@ function Sidebar({ onNavigate, inDrawer = false }) {
         >
           View store
         </a>
-        <div className="flex items-center gap-3 rounded-xl border border-border bg-surface p-2">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">
-            {initial}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold">{displayName}</span>
-            <span className="block truncate text-xs text-ink-subtle">
-              {ROLES[role]?.label}
-              {!isSupabaseConfigured && ' · Demo'}
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={signOut}
-            className="shrink-0 rounded-lg px-2 py-2 text-xs font-semibold text-ink-muted hover:bg-surface-raised hover:text-ink"
-          >
-            Sign out
-          </button>
-        </div>
+        <button type="button" onClick={signOut} className={`${rowClass} w-full text-left text-ink-muted hover:bg-surface-raised hover:text-ink`}>
+          Sign out
+        </button>
       </div>
     </div>
   )
@@ -113,7 +103,7 @@ export default function AdminLayout() {
 
   return (
     <div className="theme-admin min-h-dvh bg-surface-muted text-ink">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-border bg-surface lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-44 border-r border-border bg-surface lg:block">
         <Sidebar />
       </aside>
 
@@ -140,7 +130,7 @@ export default function AdminLayout() {
         </Drawer>
       )}
 
-      <main className="lg:pl-60">
+      <main className="lg:pl-44">
         <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 2xl:max-w-7xl">
           <Outlet />
         </div>
