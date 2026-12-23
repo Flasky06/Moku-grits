@@ -56,7 +56,16 @@ export default function AdminProductsPage() {
 
   const { products, loading, reload } = useAllProducts()
   const { categories } = useCategories()
-  const categoryName = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c.name])), [categories])
+  // { [category id]: { main, sub } }. `sub` is empty for products placed straight in a main category.
+  const placeOf = useMemo(() => {
+    const byId = Object.fromEntries(categories.map((c) => [c.id, c]))
+    return Object.fromEntries(
+      categories.map((c) => {
+        const parent = byId[c.parent_id]
+        return [c.id, parent ? { main: parent.name, sub: c.name } : { main: c.name, sub: '' }]
+      }),
+    )
+  }, [categories])
   // Filtering by a group includes its subcategories.
   const categoryIds = withDescendants(categories, categoryId)
   const stats = summarizeInventory(products)
@@ -229,7 +238,7 @@ export default function AdminProductsPage() {
 
       <div className="mt-3">
         {loading && !products.length ? (
-          <TableSkeleton columns={6} />
+          <TableSkeleton columns={7} />
         ) : visible.length === 0 ? (
           <EmptyState
             icon={Package}
@@ -247,7 +256,8 @@ export default function AdminProductsPage() {
                     {picking ? <span className="sr-only">Select</span> : '#'}
                   </th>
                   <th>Product</th>
-                  <th className="w-38 2xl:w-52">Category</th>
+                  <th className="w-33 2xl:w-48">Category</th>
+                  <th className="w-33 2xl:w-48">Subcategory</th>
                   <th className="w-21">Status</th>
                   <th className="w-22 2xl:w-37">In stock</th>
                   <th className="w-38">Price</th>
@@ -263,11 +273,14 @@ export default function AdminProductsPage() {
                     <td>
                       <Link to={`/admin/products/${p.id}`} state={listState} className="flex items-center gap-2.5" title={p.name}>
                         <ProductImage src={p.image_url} alt="" className="size-9 shrink-0 rounded-lg border border-border" />
-                        <span className="truncate">{p.name}</span>
+                        <span className="line-clamp-2 leading-tight wrap-break-word">{p.name}</span>
                       </Link>
                     </td>
-                    <td className={`truncate ${categoryName[p.category_id] ? 'text-ink-muted' : 'text-danger'}`} title={categoryName[p.category_id]}>
-                      {categoryName[p.category_id] ?? 'None'}
+                    <td className="text-[13px] leading-tight wrap-break-word text-ink-muted">
+                      {placeOf[p.category_id]?.main ?? <span className="text-danger">None</span>}
+                    </td>
+                    <td className="text-[13px] leading-tight wrap-break-word text-ink-muted">
+                      {placeOf[p.category_id]?.sub || <span className="text-ink-subtle">—</span>}
                     </td>
                     <td>
                       <StatusBadge status={p.status} />
@@ -300,6 +313,13 @@ export default function AdminProductsPage() {
                         {p.position != null && <span className="mr-1.5 text-ink-subtle tabular-nums">#{p.position}</span>}
                         {p.name}
                       </Link>
+                      <p className="mt-0.5 text-xs text-ink-subtle">
+                        {placeOf[p.category_id] ? (
+                          [placeOf[p.category_id].main, placeOf[p.category_id].sub].filter(Boolean).join(' › ')
+                        ) : (
+                          <span className="text-danger">No category</span>
+                        )}
+                      </p>
                       <div className="flex items-center justify-between gap-2">
                         <StatusBadge status={p.status} />
                         <RowActions name={p.name} editTo={`/admin/products/${p.id}`} editState={listState} onDelete={isAdmin ? () => setPendingDelete(p) : undefined} busy={busyId === p.id} />
