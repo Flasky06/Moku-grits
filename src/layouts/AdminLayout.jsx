@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Menu } from 'lucide-react'
+import IdleSignOut from '@/components/admin/IdleSignOut'
 import Logo from '@/components/ui/Logo'
 import Drawer from '@/components/ui/Drawer'
 import { isSupabaseConfigured } from '@/config/env'
@@ -102,39 +103,41 @@ export default function AdminLayout() {
   }, [pathname])
 
   return (
-    <div className="theme-admin min-h-dvh bg-surface-muted text-ink">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-44 border-r border-border bg-surface lg:block">
-        <Sidebar />
-      </aside>
+    <IdleSignOut>
+      <div className="theme-admin min-h-dvh bg-surface-muted text-ink">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-44 border-r border-border bg-surface lg:block">
+          <Sidebar />
+        </aside>
 
-      {/* Mobile top bar + drawer */}
-      <header className="sticky top-0 z-30 border-b border-border bg-surface lg:hidden">
-        <div className="brand-stripe h-1" aria-hidden="true" />
-        <div className="flex h-14 items-center justify-between px-4">
-        <Link to="/admin" aria-label={`${storeInfo.name} admin`}>
-          <Logo className="h-9" />
-        </Link>
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-label="Open menu"
-          className="flex size-10 items-center justify-center rounded-lg hover:bg-surface-raised"
-        >
-          <Menu className="size-5" />
-        </button>
-        </div>
-      </header>
-      {drawerOpen && (
-        <Drawer title="Menu" onClose={closeDrawer} className="lg:hidden">
-          <Sidebar onNavigate={closeDrawer} inDrawer />
-        </Drawer>
-      )}
+        {/* Mobile top bar + drawer */}
+        <header className="sticky top-0 z-30 border-b border-border bg-surface lg:hidden">
+          <div className="brand-stripe h-1" aria-hidden="true" />
+          <div className="flex h-14 items-center justify-between px-4">
+          <Link to="/admin" aria-label={`${storeInfo.name} admin`}>
+            <Logo className="h-9" />
+          </Link>
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open menu"
+            className="flex size-10 items-center justify-center rounded-lg hover:bg-surface-raised"
+          >
+            <Menu className="size-5" />
+          </button>
+          </div>
+        </header>
+        {drawerOpen && (
+          <Drawer title="Menu" onClose={closeDrawer} className="lg:hidden">
+            <Sidebar onNavigate={closeDrawer} inDrawer />
+          </Drawer>
+        )}
 
-      <main className="lg:pl-44">
-        <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 2xl:max-w-7xl">
-          <Outlet />
-        </div>
-      </main>
-    </div>
+        <main className="lg:pl-44">
+          <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 2xl:max-w-7xl">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </IdleSignOut>
   )
 }

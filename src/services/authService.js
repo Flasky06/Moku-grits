@@ -85,7 +85,8 @@ export async function signIn({ username, password }) {
   return data.session
 }
 
-export async function signOut() {
+// `thisDevice`: leave the person's other devices signed in. Also works without internet.
+export async function signOut({ thisDevice = false } = {}) {
   if (!supabase) {
     try {
       sessionStorage.removeItem(DEMO_KEY)
@@ -94,6 +95,6 @@ export async function signOut() {
     }
     return
   }
-  const { error } = await supabase.auth.signOut()
+  const { error } = await supabase.auth.signOut({ scope: thisDevice ? 'local' : 'global' })
   if (error) throw error
 }

@@ -27,6 +27,8 @@ export const storeInfo = {
   ],
   // Holidays the shop is closed all day (year-month-day). Add new ones each year; past dates do no harm.
   closedDates: ['2026-12-25', '2026-12-26', '2027-01-01'],
+  // Minutes without any use before the Admin signs itself out.
+  adminIdleMinutes: 30,
   // Delivery and payment promises shown under the order button on every product.
   // `icon` is 'Truck' or 'Banknote' (mapped in ProductDetailPage.jsx).
   delivery: [

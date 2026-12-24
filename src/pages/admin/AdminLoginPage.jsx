@@ -9,7 +9,7 @@ import { storeInfo } from "@/config/store";
 import { useAuth } from "@/context/AuthContext";
 
 export default function AdminLoginPage() {
-  const { hasAccess, signIn } = useAuth();
+  const { hasAccess, signIn, wasIdle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [username, setUsername] = useState("");
@@ -74,6 +74,15 @@ export default function AdminLoginPage() {
                   / <strong>admin1234</strong> or <strong>staff</strong> /{" "}
                   <strong>staff1234</strong>.
                 </span>
+              </p>
+            )}
+            {wasIdle && !error && (
+              <p
+                role="status"
+                className="rounded-xl bg-brand-soft p-3 text-sm text-brand"
+              >
+                You were signed out because the Admin wasn’t being used. Sign in
+                to carry on.
               </p>
             )}
             <Field label="Username" htmlFor="username">

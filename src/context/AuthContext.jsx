@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import * as authService from '@/services/authService'
+import { markUsed } from '@/utils/idle'
 
 const AuthContext = createContext(null)
 
@@ -7,6 +8,7 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [wasIdle, setWasIdle] = useState(false) // signed out for not being used
 
   // Load the session, then the matching team profile (role + active flag).
   const applySession = useCallback(async (next) => {
@@ -29,11 +31,24 @@ export function AuthProvider({ children }) {
     }
   }, [applySession])
 
-  const signIn = useCallback(async (credentials) => applySession(await authService.signIn(credentials)), [applySession])
+  const signIn = useCallback(
+    async (credentials) => {
+      markUsed() // before signing in, so an old time can't sign them straight out again
+      await applySession(await authService.signIn(credentials))
+      setWasIdle(false)
+    },
+    [applySession],
+  )
 
   const signOut = useCallback(async () => {
     await authService.signOut()
     await applySession(null)
+  }, [applySession])
+
+  const signOutIdle = useCallback(async () => {
+    setWasIdle(true)
+    await applySession(null) // hide the Admin first; the rest may need the internet
+    await authService.signOut({ thisDevice: true }).catch(() => {})
   }, [applySession])
 
   const value = useMemo(() => {
@@ -47,8 +62,10 @@ export function AuthProvider({ children }) {
       loading,
       signIn,
       signOut,
+      signOutIdle,
+      wasIdle,
     }
-  }, [session, profile, loading, signIn, signOut])
+  }, [session, profile, loading, signIn, signOut, signOutIdle, wasIdle])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
